@@ -1,0 +1,6 @@
+User-Agent: *
+Allow: /
+Disallow: /app/
+Disallow: /admin/
+
+Sitemap: https://devsites007.github.io/TradingWave15/sitemap.xml
