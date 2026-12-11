@@ -29,7 +29,7 @@ function MegaMenu({ which, onClose }: { which: "markets" | "platform"; onClose: 
         ))}
       </ul>
       <div className="mt-1 flex items-center justify-between rounded-xl bg-raised/50 px-3 py-2.5 text-xs text-muted">
-        {which === "markets" ? <>Live, delayed and awaiting-feed data are always labelled.<Link href="/news" onClick={onClose} className="inline-flex items-center gap-1 text-accent">Market news <ArrowRight size={12} /></Link></>
+        {which === "markets" ? <>Live, delayed, market-closed and stale data are always labelled.<Link href="/news" onClick={onClose} className="inline-flex items-center gap-1 text-accent">Market news <ArrowRight size={12} /></Link></>
           : <>Algo platform available after sign-up.<Link href="/pricing" onClick={onClose} className="inline-flex items-center gap-1 text-accent">Pricing <ArrowRight size={12} /></Link></>}
       </div>
     </motion.div>

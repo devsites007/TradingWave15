@@ -43,7 +43,7 @@ export const FEATURES: Feature[] = [
       { t: "Causal indicators", d: "No indicator can see the future: every value is tested to depend only on bars up to its own." },
     ],
     steps: ["Choose a saved strategy version", "Set symbol, timeframe, dates, capital and slippage", "Pick the charge model", "Read metrics, curves and every trade"],
-    note: "Backtests currently run on deterministic synthetic bars, clearly labelled, until a licensed historical feed is connected. Simulated results do not guarantee future returns.",
+    note: "The public Backtest lab runs in your browser on real historical bars (daily for a year, weekly for five years, intraday for five sessions) from Yahoo Finance with CNBC and Stooq as fallbacks. Simulated results do not guarantee future returns.",
   },
   {
     slug: "paper-trading", title: "Paper Trading", eyebrow: "Rehearse", status: "Available now",

@@ -13,6 +13,8 @@ jobs:
       - name: wave-core tests
         run: pytest -q
         working-directory: libs/wave-core
+      - name: Market-data pipeline tests (offline)
+        run: python scripts/market-data/test_fetch.py
       - name: API tests
         run: pytest -q
         working-directory: services/api

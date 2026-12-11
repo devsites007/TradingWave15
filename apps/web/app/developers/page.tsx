@@ -21,7 +21,7 @@ export default function Page() {
       <PageHero eyebrow="Developers" title="Developer documentation." sub="Public market-data endpoints need no authentication; the platform API (strategies, backtests, paper trading, brokers, WaveAI, billing) uses bearer tokens. Full reference: OpenAPI." >
         <a href={`${API_URL}/docs`} className="btn-primary h-11 px-5" target="_blank" rel="noopener noreferrer">Open the API reference</a>
       </PageHero>
-      <Block title="Market data (public)" sub="Every value carries status: live, delayed, stale, awaiting_feed or offline. Values are null whenever no licensed source answered.">
+      <Block title="Market data (public)" sub="The static site reads the same data from the repository's data branch (v1/snapshot.json, v1/bars/*, v1/news.json, v1/calendar.json, v1/status.json). Every value carries provider, fetched_at, market time and status: live, delayed, market_closed, stale or offline.">
         <div className="card-premium overflow-x-auto p-2">
           <table className="table-tw"><thead><tr><th>Method</th><th>Path</th><th>Returns</th></tr></thead>
             <tbody>{ENDPOINTS.map(([m, p, d]) => <tr key={p}><td className="num text-xs text-accent">{m}</td><td className="num whitespace-normal text-xs">{p}</td><td className="whitespace-normal text-muted">{d}</td></tr>)}</tbody></table>

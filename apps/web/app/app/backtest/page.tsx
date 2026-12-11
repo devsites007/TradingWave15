@@ -9,6 +9,8 @@ import { d, dt, inr, num, pct, signClass } from "@/lib/format";
 import { Badge, Card, Empty, ErrorBox, Field, Loading, PageHeader, Stat, SyntheticBadge } from "@/components/ui";
 import { DrawdownChart, EquityChart } from "@/components/charts/SeriesCharts";
 import { TIMEFRAMES } from "@/components/builder/model";
+import { useAuth } from "@/lib/auth";
+import { BacktestLab } from "@/components/lab/BacktestLab";
 
 const iso = (x: Date) => x.toISOString().slice(0, 10);
 const DONE = ["completed", "done", "succeeded", "success", "finished"];
@@ -73,7 +75,7 @@ function BacktestInner() {
 
   return (
     <>
-      <PageHeader eyebrow="Research" title="Backtest" subtitle="Deterministic simulation with Indian statutory charges and slippage. Past performance does not indicate future results." />
+      <div className="mb-4 flex items-center gap-2 text-xs text-warn"><SyntheticBadge /> The API engine below runs on deterministic generated bars, not market data — use it to test strategy logic only.</div>
       <div className="grid gap-6 xl:grid-cols-[340px_1fr]">
         <div className="space-y-6">
           <Card title="Run configuration">
@@ -216,6 +218,23 @@ function TradesTable({ bt }: { bt: Backtest }) {
   );
 }
 
+function Lab() {
+  const { status } = useAuth();
+  const strategies = useAsync(() => (status === "authed" ? api.strategies.list() : Promise.resolve([])), [status]);
+  return (
+    <>
+      <PageHeader eyebrow="Research" title="Backtest" subtitle="Test rules on real historical market data in your browser — NIFTY 50, SENSEX, every NIFTY 50 stock, global indices, futures, FX and crypto — with Indian charges and slippage. Past performance does not indicate future results." />
+      <BacktestLab key={strategies.data?.length ?? 0} strategies={(strategies.data ?? []).map((s) => ({ id: s.id, name: s.name, dsl: s.dsl }))} />
+      {status === "authed" && (
+        <details className="panel mt-8 p-4">
+          <summary className="cursor-pointer text-sm font-medium">API engine <span className="text-xs text-warn">(synthetic bars — logic testing only)</span></summary>
+          <div className="mt-4"><BacktestInner /></div>
+        </details>
+      )}
+    </>
+  );
+}
+
 export default function Page() {
-  return <Suspense fallback={<Loading />}><BacktestInner /></Suspense>;
+  return <Suspense fallback={<Loading />}><Lab /></Suspense>;
 }

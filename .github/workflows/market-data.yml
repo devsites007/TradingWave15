@@ -1,0 +1,68 @@
+name: Market data
+# Fetches real market data from free, keyless sources (each instrument through a failover chain) and publishes JSON
+# snapshots to the `data` branch, which the static site reads via raw.githubusercontent.com with jsDelivr as fallback.
+# The data branch is force-pushed as a single commit each run, so it never grows. It is separate from gh-pages
+# (owned by the Pages workflow).
+on:
+  schedule:
+    - cron: "*/5 3-10 * * 1-5"    # every 5 min, 08:30-16:25 IST, Mon-Fri (NSE pre-open to after close)
+    - cron: "17,47 * * * *"       # every 30 min at all other times (global markets, FX, futures, news)
+  workflow_dispatch:
+    inputs:
+      force_bars:
+        description: "Refetch every chart series now"
+        type: boolean
+        default: false
+      disable_providers:
+        description: "Failover drill: comma-separated providers to skip (e.g. yahoo_q1,yahoo_q2)"
+        type: string
+        default: ""
+  push:
+    branches: [main]
+    paths: ["scripts/market-data/**", ".github/workflows/market-data.yml"]
+permissions:
+  contents: write
+concurrency: { group: market-data, cancel-in-progress: false }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/market-data
+            services/api/tw_api/modules/market_gateway/sessions.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Load the previous snapshot (last good values)
+        run: |
+          git clone --quiet --depth 1 --branch data "https://github.com/${{ github.repository }}.git" data-out || mkdir -p data-out
+          rm -rf data-out/.git
+      - name: Unit tests (offline)
+        run: python scripts/market-data/test_fetch.py
+      - name: Fetch
+        env:
+          TW_DISABLE_PROVIDERS: ${{ inputs.disable_providers }}
+        run: python scripts/market-data/fetch.py --out data-out ${{ inputs.force_bars && '--force-bars' || '' }}
+      - name: Publish to the data branch
+        run: |
+          cd data-out
+          cat > README.md <<'MD'
+          # TradingWave market data (generated)
+          Published by `.github/workflows/market-data.yml` on `main`. Do not edit: this branch is replaced on every run.
+          Values come from unofficial public endpoints (Yahoo Finance, CNBC, Moneycontrol, Stooq, NSE), Coinbase/Kraken,
+          publisher RSS feeds and the Forex Factory weekly export, and are labelled DELAYED / MARKET CLOSED / STALE.
+          See docs/12-v15-real-data.md on `main`.
+          MD
+          git init -q -b data
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "data ${GITHUB_SHA::7} $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data
+      - name: Purge jsDelivr mirror (fallback CDN)
+        continue-on-error: true
+        run: |
+          for f in snapshot.json status.json news.json calendar.json catalog.json; do
+            curl -s -m 10 -o /dev/null "https://purge.jsdelivr.net/gh/${{ github.repository }}@data/v1/$f" || true
+          done

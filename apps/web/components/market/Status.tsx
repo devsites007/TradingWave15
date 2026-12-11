@@ -6,13 +6,12 @@ import { ago, retryConnection, useConnection, type FeedStatus } from "@/lib/mark
 
 const STYLE: Record<FeedStatus, { label: string; cls: string; dot: string; title: string }> = {
   live: { label: "Live", cls: "border-up/40 text-up bg-up/10", dot: "bg-up animate-pulse-dot", title: "Real-time data from the named source" },
-  delayed: { label: "Delayed", cls: "border-accent2/40 text-accent2 bg-accent2/10", dot: "bg-accent2", title: "The source publishes this with a delay" },
+  delayed: { label: "Delayed", cls: "border-accent2/40 text-accent2 bg-accent2/10", dot: "bg-accent2", title: "Real exchange data, delayed (typically ~15 minutes from the source, refreshed every 5–10 minutes while the market is open)" },
   daily_reference: { label: "Daily reference", cls: "border-accent2/40 text-accent2 bg-accent2/10", dot: "bg-accent2", title: "Official once-a-day reference rate (delayed). Not a live or tradable price" },
   market_closed: { label: "Market closed", cls: "border-line text-muted bg-raised/60", dot: "bg-muted", title: "Last value printed; the market is closed now" },
   stale: { label: "Stale", cls: "border-warn/40 text-warn bg-warn/10", dot: "bg-warn", title: "Real value, older than expected for an open market" },
-  awaiting_feed: { label: "Awaiting feed", cls: "border-line text-subtle bg-raised/60", dot: "bg-subtle", title: "No permitted feed is configured yet: no number is shown" },
+  awaiting_feed: { label: "Unavailable", cls: "border-line text-subtle bg-raised/60", dot: "bg-subtle", title: "No free source publishes this value: no number is shown" },
   offline: { label: "Offline", cls: "border-down/40 text-down bg-down/10", dot: "bg-down", title: "The source is unreachable right now" },
-  illustrative: { label: "Illustrative", cls: "border-line text-muted bg-raised/60", dot: "bg-muted", title: "Decorative animation, not market data" },
   connecting: { label: "Connecting", cls: "border-line text-muted bg-raised/60", dot: "bg-muted animate-pulse", title: "Connecting to the market data service" },
 };
 
@@ -36,7 +35,7 @@ export function SourceLine({ source, url, asOf, status, extra, className, exchan
       <StatusBadge status={status} />
       {source ? (
         <span>Source: {url ? <a href={url} target="_blank" rel="noopener noreferrer" className="underline decoration-line underline-offset-2 hover:text-fg">{source}</a> : source}</span>
-      ) : status === "awaiting_feed" ? <span>No permitted source configured</span> : null}
+      ) : status === "awaiting_feed" ? <span>No free source for this value</span> : null}
       {exchange ? <span>· Exchange: {exchange}</span> : null}
       {asOf ? <span className="num" title={new Date(asOf * 1000).toISOString()}>· updated {ago(asOf)}</span> : null}
       {id ? <span className="num">· {id}</span> : null}
@@ -65,7 +64,7 @@ export function Skeleton({ className }: { className?: string }) {
   return <span aria-hidden className={cn("relative block overflow-hidden rounded-md bg-raised/80", className)}><span className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" /></span>;
 }
 
-export function AwaitingFeed({ title = "Awaiting licensed feed", children, className }: { title?: string; children?: React.ReactNode; className?: string }) {
+export function AwaitingFeed({ title = "Data unavailable", children, className }: { title?: string; children?: React.ReactNode; className?: string }) {
   return (
     <div className={cn("relative overflow-hidden rounded-xl border border-dashed border-line/80 bg-bg/40 p-5", className)}>
       <div className="pointer-events-none absolute inset-0 opacity-60 [background:repeating-linear-gradient(135deg,transparent_0_10px,rgb(var(--line)/0.25)_10px_11px)]" aria-hidden />
@@ -88,7 +87,7 @@ export function ConnectionNotice({ className }: { className?: string }) {
   return (
     <div role="status" className={cn("flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-xs", waking ? "border-line bg-surface/70 text-muted" : "border-down/30 bg-down/10 text-fg", className)}>
       {waking ? <Loader2 size={13} className="animate-spin" /> : <WifiOff size={13} className="text-down" />}
-      <span>{waking ? "Connecting to the TradingWave market data service… the server may take up to a minute to wake." : "Market data service is unreachable. No prices are shown until it is back."}</span>
+      <span>{waking ? "Loading market data…" : "Market data could not be loaded from any mirror (GitHub raw, jsDelivr, TradingWave API). No prices are shown until a source answers."}</span>
       {!waking && <button onClick={retryConnection} className="ml-auto inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 hover:border-accent/60"><RefreshCw size={11} /> Retry</button>}
     </div>
   );

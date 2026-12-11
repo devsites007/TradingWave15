@@ -32,7 +32,7 @@ export function HomePage() {
 
         <Section id="markets-in-motion">
           <SectionHead eyebrow="Live trading chart" title="Markets in Motion."
-            sub="A professional chart with eight timeframes, volume, EMA, SMA, VWAP, Bollinger Bands, Supertrend, RSI and MACD. Every candle comes from a named source with its status and time." />
+            sub="NIFTY 50, SENSEX, global indices, futures, FX, crypto and every NIFTY 50 stock — real candles from named sources, with volume, EMA, SMA, VWAP, Bollinger Bands, Supertrend, RSI and MACD." />
           <div className="mt-10"><MarketsInMotion key={chartKey} defaultId={chartId} /></div>
         </Section>
 
@@ -44,12 +44,12 @@ export function HomePage() {
         </Section>
 
         <Section id="movers">
-          <SectionHead eyebrow="Top gainers & losers" title="Scan what is moving." sub="NSE and BSE scanners over the NIFTY 50 universe once a licensed equity feed is connected; crypto scanners are live today. Select a symbol to chart it." />
+          <SectionHead eyebrow="Top gainers & losers" title="Scan what is moving." sub="Gainers, losers, most active and most volatile across the NIFTY 50 constituents, computed from real delayed quotes; crypto movers from live exchange data. Select a symbol to chart it." />
           <div className="mt-10"><Lazy minHeight={520}><MoversScanner onPick={openChart} /></Lazy></div>
         </Section>
 
         <Section id="news">
-          <SectionHead eyebrow="Market news" title="Stay Ahead of the Markets." sub="Headlines from official and licensed sources, deduplicated, attributed and linked to the original — never republished."
+          <SectionHead eyebrow="Market news" title="Stay Ahead of the Markets." sub="Headlines from Economic Times, Mint, Business Standard, BusinessLine and Google News, deduplicated, attributed and linked to the original — never republished."
             action={<Link href="/news" className="btn-ghost h-10 shrink-0">All market news <ArrowRight size={14} /></Link>} />
           <div className="mt-10"><Lazy minHeight={600}><NewsGrid limit={6} /></Lazy></div>
         </Section>

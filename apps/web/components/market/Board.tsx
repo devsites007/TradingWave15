@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MarketsInMotion } from "./MarketsInMotion";
 import { GlobalOverview } from "./Overview";
 import { MoversScanner, MOVER_TABS } from "./Movers";
@@ -25,6 +25,12 @@ export interface BoardProps {
 export function MarketBoard({ ticker, chart, overview, movers, sessions, news, calendar, children }: BoardProps) {
   const [pick, setPick] = useState<{ id?: string; k: number }>({ id: chart ? chart.defaultId : undefined, k: 0 });
   const open = chart ? (id: string) => { setPick((p) => ({ id, k: p.k + 1 })); document.getElementById("chart")?.scrollIntoView({ behavior: "smooth" }); } : undefined;
+  useEffect(() => {
+    if (!chart) return;
+    const h = (e: Event) => { const id = (e as CustomEvent<string>).detail; setPick((p) => ({ id, k: p.k + 1 })); document.getElementById("chart")?.scrollIntoView({ behavior: "smooth" }); };
+    window.addEventListener("tw:chart", h);
+    return () => window.removeEventListener("tw:chart", h);
+  }, [chart]);
   return (
     <>
       {ticker && (<><MarketTicker /><div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 py-3 md:px-8"><TickerLegend /></div></>)}

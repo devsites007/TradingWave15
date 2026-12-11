@@ -16,8 +16,9 @@ import { SPEC } from "./PriceChart";
 const PriceChart = dynamic(() => import("./PriceChart").then((m) => m.PriceChart), { ssr: false, loading: () => <Skeleton className="h-full w-full" /> });
 
 const TFS = [["1m", "1m"], ["3m", "3m"], ["5m", "5m"], ["15m", "15m"], ["30m", "30m"], ["1h", "1H"], ["4h", "4H"], ["1d", "D"], ["1w", "W"]] as const;
+/* intraday history per source: 5-minute bars cover 5 sessions, hourly bars a month, daily a year, weekly five years */
 const TF_SEC: Record<string, number> = { "1m": 60, "3m": 180, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400, "1w": 604800 };
-const REFRESH: Record<string, number> = { "1m": 30000, "3m": 45000, "5m": 60000, "15m": 90000, "30m": 120000, "1h": 180000, "4h": 300000, "1d": 600000, "1w": 1800000 };
+const REFRESH: Record<string, number> = { "1m": 30000, "3m": 45000, "5m": 90000, "15m": 120000, "30m": 180000, "1h": 300000, "4h": 600000, "1d": 900000, "1w": 1800000 };
 const VENUE_LABEL: Record<string, string> = { "": "Best available", COINBASE: "Coinbase", KRAKEN: "Kraken" };
 const OVERLAYS: { k: Overlay; label: string; swatch: string }[] = [
   { k: "volume", label: "Volume", swatch: "bg-accent/50" }, { k: "ema", label: "EMA 20", swatch: "bg-[#f5b84b]" }, { k: "sma", label: "SMA 50", swatch: "bg-accent2" },
@@ -25,7 +26,7 @@ const OVERLAYS: { k: Overlay; label: string; swatch: string }[] = [
   { k: "rsi", label: "RSI 14", swatch: "bg-accent" }, { k: "macd", label: "MACD 12,26,9", swatch: "bg-accent2" },
 ];
 const WL_KEY = "tw.watchlist";
-const GROUP_LABEL: Record<string, string> = { india: "India", us: "United States", europe: "Europe", asia: "Asia", fx: "Forex", crypto: "Crypto", commodity: "Commodities" };
+const GROUP_LABEL: Record<string, string> = { india: "India indices", stocks: "NIFTY 50 stocks", us: "United States", europe: "Europe", asia: "Asia", commodity: "Global futures", fx: "Forex", crypto: "Crypto" };
 
 function useWatchlist() {
   const [list, setList] = useState<string[]>([]);
@@ -54,7 +55,7 @@ const LiveHeader = memo(function LiveHeader({ id, fallbackName, decimals }: { id
               </span>
               {q.change_basis && <span className="text-[11px] text-subtle">{q.change_basis}</span>}
             </>
-          ) : q ? <span className="text-sm text-subtle">{q.status === "offline" ? "Source unreachable" : "No price: awaiting licensed feed"}</span> : <Skeleton className="h-9 w-48" />}
+          ) : q ? <span className="text-sm text-subtle">Every source in the chain is unreachable right now</span> : <Skeleton className="h-9 w-48" />}
         </div>
       </div>
       {q?.market && <span title={provenance(q)} className="mb-1 rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted">{q.exchange_name ?? q.exchange} · {STATE_LABEL[q.market.state] ?? q.market.state}</span>}
@@ -78,7 +79,7 @@ export function MarketsInMotion({ defaultId, height = 460, className }: { defaul
   const instruments = useMemo(() => cat.data?.instruments ?? [], [cat.data]);
   const [id, setId] = useState<string | null>(defaultId ?? null);
   const [reason, setReason] = useState<string | null>(null);
-  const [tf, setTf] = useState("15m");
+  const [tf, setTf] = useState("5m");
   const [venue, setVenue] = useState("");
   const [mode, setMode] = useState<"candles" | "line">("candles");
   const [overlays, setOverlays] = useState<Set<Overlay>>(() => new Set<Overlay>(["volume", "ema", "vwap"]));
@@ -90,18 +91,20 @@ export function MarketsInMotion({ defaultId, height = 460, className }: { defaul
   const chartRef = useRef<ChartHandle>(null);
   const wl = useWatchlist();
 
-  // default instrument: NIFTY 50 when a licensed feed is configured, otherwise live BTC/USD (and say why)
+  // default instrument: NIFTY 50 (delayed, real), or live BTC/USD if the index snapshot is unreachable (and say why)
   useEffect(() => {
-    if (id || !cat.data) return;
+    if (id) return;
+    if (cat.error) { setId("BTCUSD"); setReason("The index snapshot could not be loaded, so the chart opens on live BTC/USD streamed from Coinbase."); return; }
+    if (!cat.data) return;
     const nifty = instruments.find((i) => i.id === "NIFTY50");
     if (nifty?.feed) setId("NIFTY50");
-    else { setId("BTCUSD"); setReason("NIFTY 50 needs a permitted NSE feed, which is not connected yet, so the chart opens on live BTC/USD."); }
-  }, [cat.data, id, instruments]);
+    else { setId("BTCUSD"); setReason("NIFTY 50 has no value in the latest snapshot, so the chart opens on live BTC/USD."); }
+  }, [cat.data, cat.error, id, instruments]);
 
   const current = instruments.find((i) => i.id === id);
   const tfOk = useCallback((k: string) => !current || !current.timeframes || current.timeframes.length === 0 || current.timeframes.includes(k), [current]);
   useEffect(() => {
-    if (current?.timeframes?.length && !current.timeframes.includes(tf)) setTf(current.timeframes.includes("1d") ? "1d" : current.timeframes[0]);
+    if (current?.timeframes?.length && !current.timeframes.includes(tf)) setTf(current.timeframes.includes("5m") ? "5m" : current.timeframes.includes("1d") ? "1d" : current.timeframes[0]);
   }, [current, tf]);
   useEffect(() => { if (!current?.venues?.includes(venue)) setVenue(""); }, [current, venue]);
   // the id actually charted: "BTCUSD" (best available exchange) or "BTCUSD@KRAKEN" (one exchange only)
@@ -238,8 +241,8 @@ export function MarketsInMotion({ defaultId, height = 460, className }: { defaul
       <div className="relative px-1 pb-1 pt-2 md:px-2" style={{ height: chartH + 8 }}>
         {data && data.bars.length ? (
           <PriceChart ref={chartRef} data={data} mode={mode} overlays={overlays} tz={tz} height={chartH} onHover={setHover} />
-        ) : data && data.status === "awaiting_feed" ? (
-          <div className="grid h-full place-items-center p-6"><AwaitingFeed className="max-w-md" title={data.note?.includes("timeframe") ? "Timeframe not available" : "AWAITING FEED"}>{data.note} No chart is drawn without real data. Try another instrument or timeframe.</AwaitingFeed></div>
+        ) : data && !data.bars.length ? (
+          <div className="grid h-full place-items-center p-6"><AwaitingFeed className="max-w-md" title="No candles for this timeframe">{data.note} No chart is drawn without real data. Try another timeframe.</AwaitingFeed></div>
         ) : bars.error && !data ? (
           <div className="grid h-full place-items-center p-6"><ConnectionNotice className="max-w-lg" /></div>
         ) : (

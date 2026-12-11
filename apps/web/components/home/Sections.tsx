@@ -17,18 +17,18 @@ export function Section({ id, children, className = "" }: { id?: string; childre
 
 /* ---------------------------------------------------------------- Insights */
 function FactCards() {
-  const movers = useMarketFetch<MoversResponse>("/market/movers?market=crypto&kind=gainers&limit=1", 60000);
-  const losers = useMarketFetch<MoversResponse>("/market/movers?market=crypto&kind=losers&limit=1", 60000);
-  const news = useMarketFetch<NewsResponse>("/news?tags=central-banks&limit=1", 600000);
+  const movers = useMarketFetch<MoversResponse>("/market/movers?market=nse&kind=gainers&limit=1", 120000);
+  const losers = useMarketFetch<MoversResponse>("/market/movers?market=nse&kind=losers&limit=1", 120000);
+  const news = useMarketFetch<NewsResponse>("/news?tags=economy&limit=1", 600000);
   const sess = useSessions();
   const open = (sess.data?.exchanges ?? []).filter((s) => s.mode === "regular" && s.state === "open");
   const total = (sess.data?.exchanges ?? []).filter((s) => s.mode === "regular").length;
   const g = movers.data?.rows[0], l = losers.data?.rows[0], n = news.data?.items[0];
   const facts = [
     { k: "Exchanges open now", v: sess.data ? `${open.length} of ${total}` : null, d: sess.data ? (open.map((s) => s.id).join(", ") || "None of the tracked exchanges is in its regular session") : null, s: "Exchange published hours" },
-    { k: "Top 24h crypto gainer", v: g ? `${g.symbol} ${fmtPct(g.change_pct)}` : null, d: movers.data ? (g ? `Among ${movers.data.universe}` : movers.data.note) : null, s: movers.data?.source ?? "Coinbase Exchange" },
-    { k: "Top 24h crypto decliner", v: l ? `${l.symbol} ${fmtPct(l.change_pct)}` : null, d: losers.data ? (l ? "Change over a rolling 24 hours" : losers.data.note) : null, s: losers.data?.source ?? "Coinbase Exchange" },
-    { k: "Latest central-bank release", v: n ? n.source : null, d: n ? n.title : null, s: n ? new Date(n.published_at * 1000).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) + " IST" : "Official RSS", href: n?.url },
+    { k: "Top NIFTY 50 gainer", v: g ? `${g.symbol} ${fmtPct(g.change_pct)}` : movers.data ? "—" : null, d: movers.data ? (g ? `${g.name} · vs previous close` : movers.data.note) : null, s: movers.data?.source ?? "Yahoo Finance → CNBC" },
+    { k: "Top NIFTY 50 decliner", v: l ? `${l.symbol} ${fmtPct(l.change_pct)}` : losers.data ? "—" : null, d: losers.data ? (l ? `${l.name} · vs previous close` : losers.data.note) : null, s: losers.data?.source ?? "Yahoo Finance → CNBC" },
+    { k: "Latest economy headline", v: n ? n.source : null, d: n ? n.title : null, s: n ? new Date(n.published_at * 1000).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) + " IST" : "Publisher RSS", href: n?.url },
   ];
   return (
     <div className="grid gap-3 sm:grid-cols-2">
@@ -54,7 +54,7 @@ export function Insights() {
         action={<Link href="/learn" className="btn-ghost h-10 shrink-0">Learning Academy <ArrowRight size={14} /></Link>} />
       <div className="mt-12 grid gap-5 lg:grid-cols-[1.1fr_1fr]">
         <motion.div {...(reduce ? {} : reveal)} className="card-premium p-5 md:p-6">
-          <div className="flex items-center justify-between"><span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-accent"><Database size={14} /> Factual · from live data</span><StatusBadge status="live" /></div>
+          <div className="flex items-center justify-between"><span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-accent"><Database size={14} /> Factual · from real data</span><StatusBadge status="delayed" /></div>
           <h3 className="mt-3 text-xl font-semibold tracking-tight">Today in the data</h3>
           <p className="mt-1 text-sm text-muted">Computed from the same sources as the dashboard. No commentary, no prediction.</p>
           <div className="mt-5"><FactCards /></div>
@@ -113,11 +113,11 @@ export function PlatformIntro() {
 
 /* ---------------------------------------------------------------- Why */
 const WHY = [
-  { icon: Cpu, t: "Advanced Trading Technology", d: "A market-data gateway with cached fan-out streaming, exchange-session awareness and source labelling on every number." },
+  { icon: Cpu, t: "Advanced Trading Technology", d: "A scheduled data pipeline with per-instrument source failover, live crypto streams, exchange-session awareness and a freshness label on every number." },
   { icon: Workflow, t: "Intelligent Strategy Automation", d: "Strategies built visually, in plain English or in code compile to one versioned, validated rule format." },
   { icon: Microscope, t: "Transparent Backtesting", d: "Deterministic runs with a result hash, Indian charge models and slippage, plus the full trade ledger." },
   { icon: ShieldCheck, t: "Risk-First Architecture", d: "Stop, target and trailing rules per strategy; live order placement stays locked until regulatory and broker approval." },
-  { icon: Globe2, t: "Multi-Market Vision", d: "India first — NSE, BSE, NFO, MCX — with global indices, forex and crypto tracked through licensed or official sources." },
+  { icon: Globe2, t: "Multi-Market Vision", d: "India first — NIFTY, SENSEX and every NIFTY 50 stock — with global indices, futures, forex and crypto, each from a named source with an automatic failover chain." },
   { icon: Eye, t: "Secure Account Management", d: "TOTP two-factor sign-in, role-based access, encrypted broker credentials and a hash-chained audit log." },
 ];
 

@@ -27,7 +27,7 @@ const modules = [
   { icon: Sparkles, t: "AI Strategy Drafting", d: "Describe an idea in plain English. WaveAI drafts rules, flags what's missing, and never places a trade on its own." },
   { icon: FlaskConical, t: "Backtesting Engine", d: "Reproducible runs with a result hash, STT/GST/stamp-duty models for intraday, delivery and F&O." },
   { icon: Wallet, t: "Paper Trading", d: "Rehearse deployments with virtual capital before a single rupee is at risk." },
-  { icon: CandlestickChart, t: "Trading Terminal", d: "Watchlists and candlestick charts for NSE, BSE and MCX instruments (synthetic bars, labelled, until a licensed feed is connected)." },
+  { icon: CandlestickChart, t: "Trading Terminal", d: "Watchlists and candlestick charts for NIFTY, SENSEX, all NIFTY 50 stocks, global indices, futures, FX and live crypto — real candles from named sources." },
   { icon: ShieldCheck, t: "Risk & Audit", d: "Hash-chained audit log, MFA, role-based access and per-strategy risk limits." },
 ];
 

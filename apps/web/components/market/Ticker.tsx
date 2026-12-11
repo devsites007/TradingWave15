@@ -1,19 +1,21 @@
 "use client";
 import { memo, useMemo } from "react";
+import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/format";
 import { fmtChange, fmtPct, fmtPrice, STATE_LABEL, useMarketFetch, useMarketSubscription, useQuote, type CatalogItem, type FeedStatus } from "@/lib/market";
 import { FlashNumber, StatusBadge } from "./Status";
 
 export const TICKER_GROUPS: { label: string; ids: string[] }[] = [
-  { label: "India", ids: ["NIFTY50", "BANKNIFTY", "SENSEX", "NIFTYIT", "NIFTYFIN", "USDINR", "MCXGOLD", "MCXSILVER", "MCXCRUDE"] },
-  { label: "Global", ids: ["SPX", "NDX", "DJI", "FTSE", "DAX", "N225", "HSI"] },
+  { label: "India", ids: ["NIFTY50", "SENSEX", "BANKNIFTY", "NIFTYFIN", "NIFTYIT", "NIFTYMIDCAP", "INDIAVIX", "USDINR"] },
+  { label: "Global", ids: ["SPX", "IXIC", "DJI", "FTSE", "DAX", "N225", "HSI"] },
+  { label: "Futures", ids: ["GOLD", "SILVER", "WTI", "BRENT", "NATGAS", "COPPER"] },
   { label: "Crypto", ids: ["BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD"] },
 ];
 const ALL = TICKER_GROUPS.flatMap((g) => g.ids);
 const FALLBACK_NAMES: Record<string, string> = {
-  NIFTY50: "NIFTY 50", BANKNIFTY: "BANK NIFTY", SENSEX: "SENSEX", NIFTYIT: "NIFTY IT", NIFTYFIN: "NIFTY FIN", USDINR: "USD/INR", MCXGOLD: "MCX GOLD",
-  MCXSILVER: "MCX SILVER", MCXCRUDE: "CRUDE OIL", SPX: "S&P 500", NDX: "NASDAQ", DJI: "DOW JONES", FTSE: "FTSE 100", DAX: "DAX", N225: "NIKKEI 225",
+  NIFTY50: "NIFTY 50", BANKNIFTY: "BANK NIFTY", SENSEX: "SENSEX", NIFTYIT: "NIFTY IT", NIFTYFIN: "FINNIFTY", NIFTYMIDCAP: "MIDCAP 100", INDIAVIX: "INDIA VIX", USDINR: "USD/INR",
+  GOLD: "GOLD", SILVER: "SILVER", WTI: "WTI CRUDE", BRENT: "BRENT", NATGAS: "NAT GAS", COPPER: "COPPER", SPX: "S&P 500", IXIC: "NASDAQ", DJI: "DOW JONES", FTSE: "FTSE 100", DAX: "DAX", N225: "NIKKEI 225",
   HSI: "HANG SENG", BTCUSD: "BTC/USD", ETHUSD: "ETH/USD", SOLUSD: "SOL/USD", XRPUSD: "XRP/USD",
 };
 
@@ -22,7 +24,7 @@ const TickerItem = memo(function TickerItem({ id }: { id: string }) {
   const up = (q?.change ?? 0) > 0, down = (q?.change ?? 0) < 0;
   const has = q && q.price !== null;
   return (
-    <li className="flex shrink-0 items-center gap-2.5 px-5 py-2.5" title={q ? `${q.name} · ${q.source ?? "no licensed source"}${q.market ? ` · ${STATE_LABEL[q.market.state] ?? q.market.state}` : ""}` : undefined}>
+    <li className="flex shrink-0 items-center gap-2.5 px-5 py-2.5" title={q ? `${q.name} · ${q.source ?? "source unavailable"}${q.market ? ` · ${STATE_LABEL[q.market.state] ?? q.market.state}` : ""}` : undefined}>
       <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{q?.short ?? FALLBACK_NAMES[id] ?? id}</span>
       {has ? (
         <>
@@ -34,7 +36,7 @@ const TickerItem = memo(function TickerItem({ id }: { id: string }) {
           <StatusBadge status={q.status} compact className="!px-1 !py-1" />
         </>
       ) : (
-        <span className="text-[11px] text-subtle">{q ? (q.status === "offline" ? "offline" : "awaiting feed") : "—"}</span>
+        <span className="text-[11px] text-subtle">{q ? "unavailable" : "—"}</span>
       )}
       {q?.market && q.market.state !== "open" && has && <span className="text-[10px] uppercase tracking-wider text-subtle">{STATE_LABEL[q.market.state] ?? q.market.state}</span>}
     </li>
@@ -70,10 +72,10 @@ export function MarketTicker() {
 }
 
 export function TickerLegend() {
-  const { data } = useMarketFetch<{ instruments: CatalogItem[] }>("/market/catalog");
+  const { data } = useMarketFetch<{ instruments: CatalogItem[] }>("/market/catalog", 300000);
   if (!data) return null;
   const inTicker = data.instruments.filter((i) => ALL.includes(i.id));
-  const groups: { status: FeedStatus; items: CatalogItem[] }[] = (["live", "delayed", "awaiting_feed"] as FeedStatus[])
+  const groups: { status: FeedStatus; items: CatalogItem[] }[] = (["live", "delayed", "market_closed", "stale"] as FeedStatus[])
     .map((status) => ({ status, items: inTicker.filter((i) => i.status === status) })).filter((g) => g.items.length);
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-subtle">
@@ -81,12 +83,12 @@ export function TickerLegend() {
         <span key={g.status} className="inline-flex items-center gap-1.5">
           <StatusBadge status={g.status} />
           <span>
-            {g.status === "awaiting_feed"
-              ? `${g.items.length} instruments (e.g. ${g.items.slice(0, 3).map((i) => i.short).join(", ")}) appear once a licensed feed is connected`
-              : `${g.items.map((i) => i.short).join(", ")} · ${[...new Set(g.items.flatMap((i) => i.sources.slice(0, 1)))].join(", ")}`}
+            {g.status === "live" ? `${g.items.map((i) => i.short).join(", ")} · Coinbase WebSocket (Kraken fallback)`
+              : `${g.items.length} instrument${g.items.length > 1 ? "s" : ""} · ${[...new Set(g.items.flatMap((i) => i.sources.slice(0, 2)))].join(" → ")}`}
           </span>
         </span>
       ))}
+      <Link href="/data-sources" className="underline decoration-line underline-offset-2 hover:text-fg">Data sources &amp; status</Link>
       <span>Hover to pause.</span>
     </div>
   );

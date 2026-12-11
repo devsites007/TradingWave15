@@ -6,8 +6,26 @@ import { useAsync } from "@/lib/useAsync";
 import { dt, inr, num, signClass } from "@/lib/format";
 import { Badge, Card, Empty, ErrorBox, Field, Loading, PageHeader, Stat, SyntheticBadge, Tabs } from "@/components/ui";
 import { TIMEFRAMES } from "@/components/builder/model";
+import { useAuth } from "@/lib/auth";
+import { PaperLab } from "@/components/lab/PaperLab";
 
 export default function PaperPage() {
+  const { status } = useAuth();
+  return (
+    <>
+      <PageHeader eyebrow="Simulation" title="Paper trading" subtitle="Practise with virtual money at real, delayed market prices. Orders fill only while the market is open, with Indian charges — and never reach a broker." />
+      <PaperLab />
+      {status === "authed" && (
+        <details className="panel mt-8 p-4">
+          <summary className="cursor-pointer text-sm font-medium">Server strategy deployments <span className="text-xs text-warn">(runs on the API&apos;s synthetic bars — testing only)</span></summary>
+          <div className="mt-4"><ServerPaper /></div>
+        </details>
+      )}
+    </>
+  );
+}
+
+function ServerPaper() {
   const accounts = useAsync(() => api.paper.accounts());
   const deployments = useAsync(() => api.paper.deployments());
   const strategies = useAsync(() => api.strategies.list());
@@ -35,8 +53,7 @@ export default function PaperPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Simulation" title="Paper trading" subtitle="Rehearse strategies with virtual capital. Fills are simulated bar-by-bar — no real orders are placed."
-        actions={<SyntheticBadge />} />
+      <div className="mb-4 flex items-center gap-2 text-xs text-warn"><SyntheticBadge /> The API&apos;s bar-by-bar deployments use generated bars, not market data. Use the paper account above for real prices.</div>
       {msg && <div role="status" className={`mb-4 rounded-xl border px-4 py-2 text-sm ${msg.ok ? "border-up/40 bg-up/10 text-up" : "border-down/40 bg-down/10 text-down"}`}>{msg.t}</div>}
 
       <div className="grid gap-6 xl:grid-cols-[300px_1fr]">

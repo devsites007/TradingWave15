@@ -1,6 +1,8 @@
-# TradingWave
+# TradingWave v15
 
 **Trade Smarter. Automate Better.**
+
+> **v15 — real data only.** Every number on the public site is real and labelled (LIVE / DELAYED / MARKET CLOSED / STALE): NIFTY 50, SENSEX, BANK NIFTY, FINNIFTY, NIFTY IT, Midcap 100, India VIX, all 50 NIFTY 50 stocks, global indices, commodity futures, FX, news and the economic calendar come from a scheduled GitHub Actions pipeline with per-instrument failover; crypto streams live in the browser; backtesting, paper trading and WaveAI work with no API key and no backend. Live site: **https://devsites007.github.io/TradingWave15/** · details: [docs/12-v15-real-data.md](docs/12-v15-real-data.md) · status: [/data-sources](https://devsites007.github.io/TradingWave15/data-sources/).
 
 TradingWave is a premium, AI-powered, multi-market algorithmic trading SaaS platform. Traders create strategies (visually, in natural language or in code), backtest them on historical data, rehearse them in paper trading, and deploy them live through supported broker accounts — subject to regulatory and broker permissions.
 
@@ -25,7 +27,7 @@ CREATE → BACKTEST → ANALYZE → PAPER TRADE → CONNECT BROKER → DEPLOY �
 |---|---|---|
 | 0 | Blueprint (documentation) | Delivered — awaiting client approval |
 | 1 | Foundation & Auth | **Working build**: sign-up/login, TOTP MFA, RBAC, org tenancy, hash-chained audit log, rate limiting |
-| 2 | Market Data | **Working build on synthetic data**: instrument master, deterministic bars, indicator catalogue (real feed pending vendor/broker) |
+| 2 | Market Data | **Working build on real data (v15)**: free-source pipeline with failover (Yahoo → CNBC → Moneycontrol → Stooq → NSE → stale), live crypto, browser indicators; the API's own backtests still use wave-core synthetic bars (labelled) |
 | 3 | Strategy Builder | **Working build**: visual, natural-language (rule-based) and code builders → Strategy DSL v1, validator, versioning |
 | 4 | Backtester & Analytics | **Working build**: deterministic engine, Indian charge models, slippage, full metrics |
 | 5 | Paper Trading | **Working build**: virtual accounts, deployments, fills, P&L, reset — no broker egress |
@@ -57,6 +59,8 @@ Each phase begins only after written client approval of the previous phase.
 | 08 | [WaveAI](docs/08-waveai.md) | Agents, gateway, tool registry and permissions, guardrails, PII-redacted audit, metering, evaluation thresholds and open items |
 | 09 | [Subscription & Billing](docs/09-billing.md) | Plans and limits, entitlement service, subscription lifecycle, GST invoicing, Razorpay adapter and webhooks, configuration |
 | 10 | [Super Admin Console](docs/10-admin.md) | Access model, sections and endpoints, feature flags and settings, audited actions, open items |
+| 11 | [Market data v14](docs/11-market-data-v14.md) | Zero-cost provider strategy of v14 (gateway, permissions, crypto streaming) |
+| 12 | [Real data v15](docs/12-v15-real-data.md) | Every source, chain order, cadence, data contract, licence caveats, browser engines, WaveAI keyless chain |
 
 ### Planned deliverables (later phases)
 
@@ -88,7 +92,8 @@ Each phase begins only after written client approval of the previous phase.
 ├── docs/                # PRD, SRS, architecture, data model, compliance matrix, roadmap
 ├── docker-compose.yml   # local stack: Postgres/Timescale, Redis, API, web
 ├── render.yaml          # optional API deploy blueprint
-└── .github/workflows/   # CI (tests, typecheck, lint, build) + GitHub Pages deploy
+├── scripts/market-data/ # v15 data pipeline (stdlib Python): fetch.py, instruments.py, test_fetch.py
+└── .github/workflows/   # CI, GitHub Pages deploy, market-data pipeline (→ data branch)
 ```
 
 ## Run locally
@@ -140,10 +145,26 @@ scanners, news, the economic calendar, insights, platform introduction and CTA. 
 `/platform/{strategy-builder,ai-strategy,backtesting,paper-trading,brokers,risk-management}`; market pages are
 `/markets`, `/stocks`, `/derivatives`, `/commodities`, `/global-markets`, `/crypto`, `/forex`, `/news`, `/calendar`.
 
-**No fabricated data.** The browser only talks to the TradingWave API. Every price carries its **provider**, **exchange**,
-**last update time**, **instrument id** and one status: `LIVE`, `DELAYED`, `DAILY REFERENCE`, `STALE`, `MARKET CLOSED`,
-`AWAITING FEED` or `OFFLINE`. When no permitted source answers, the value is `null` and the UI shows **AWAITING FEED**.
-The only illustrative visuals (hero candlesticks, the platform-page mock-up) are labelled *Illustrative*.
+**No fabricated data (v15).** The static site needs no backend: quotes, bars, movers, news and calendar come from JSON
+snapshots on the `data` branch (raw.githubusercontent.com → jsDelivr → optional Render API), crypto streams from Coinbase
+(Kraken fallback) in the browser, and FX falls back to Frankfurter/ECB → open.er-api.com. Every value carries its
+provider, fetch time, market time and one status: `LIVE` (WebSocket streams only), `DELAYED`, `MARKET CLOSED`, `STALE`
+(last good value after every source failed, or > 45 min old in session), `DAILY REFERENCE` or `OFFLINE` (no number).
+Sources, chains and cadence: [docs/12-v15-real-data.md](docs/12-v15-real-data.md); live health: `/data-sources`.
+
+### Version 15: real data from free sources
+
+| Data | Chain | Cadence |
+|---|---|---|
+| Indian indices (NIFTY 50, BANK NIFTY, FINNIFTY, SENSEX, NIFTY IT, Midcap 100, India VIX) | Yahoo q1 → Yahoo q2 → CNBC → Moneycontrol → Stooq → NSE → STALE | 5 min in NSE hours, 30 min otherwise |
+| 50 NIFTY 50 stocks + movers | Yahoo → CNBC → Moneycontrol → NSE → STALE | same |
+| Global indices · commodity futures (COMEX/NYMEX/ICE, not MCX) · FX | Yahoo → CNBC → Stooq → STALE (FX: + browser Frankfurter → open.er-api) | same |
+| Crypto | Coinbase WS → Kraken WS → Coinbase/Binance/CoinGecko REST → snapshot | streaming |
+| Charts 5m–1W | Yahoo chart → CNBC charts → Stooq → STALE | 5m each run in session, 1h/30 min, 1D/1 h, 1W/6 h |
+| News | ET, Mint, Business Standard, BusinessLine, Google News (incl. Moneycontrol) | each run |
+| Calendar | Forex Factory JSON → mirror → XML → STALE | hourly |
+
+Yahoo, CNBC, Moneycontrol, Stooq and NSE endpoints are **unofficial**; see the licence caveats in docs/12.
 
 ### Version 14: zero-cost provider strategy
 
@@ -175,10 +196,12 @@ exchanges: `python services/api/scripts/market_smoke.py`. All variables are in [
 
 ## Live demo (GitHub Pages)
 
-The web front end is published at **https://devsites7.github.io/Tradingwave14/**. It is a static build that talks to the
-API set through the repository variable `NEXT_PUBLIC_API_URL` (default `https://tradingwave-api-0jvs.onrender.com/api/v1`).
-The free API host sleeps when idle: the portal shows "Connecting…" while it wakes, then an offline state if it cannot be
-reached — never fake data. The API on Render must be redeployed from this repository for the `/market/*` endpoints to exist.
+The web front end is published at **https://devsites007.github.io/TradingWave15/**. It is a static build that works fully
+without the API: market data comes from the `data` branch (workflow `Market data`), and Terminal, Backtest lab, Paper
+trading and WaveAI run in the browser for signed-out visitors (`/app/terminal`, `/app/backtest`, `/app/paper`,
+`/app/waveai`). The API set through the repository variable `NEXT_PUBLIC_API_URL` (default
+`https://tradingwave-api-0jvs.onrender.com/api/v1`) is used for accounts, saved strategies, billing and the keyed WaveAI
+gateway, and as an optional extra market-data source.
 
 Diagrams are written in [Mermaid](https://mermaid.js.org/) and render directly on GitHub.
 
@@ -199,6 +222,8 @@ WaveAI drafts strategies through an LLM gateway (`services/api/tw_api/modules/ai
 | 5 | Mistral | `MISTRAL_API_KEY` | `mistral-small-latest` |
 | 6 | GitHub Models | `GITHUB_MODELS_TOKEN` | `openai/gpt-4o-mini` |
 | 7 | Rule-based parser | — | always on, no key |
+
+**v15 browser chain (no key, API asleep):** if the API is unreachable or the visitor is signed out, WaveAI answers through Pollinations (keyless) → LLM7 (keyless free tier) → built-in educational answers, with the same guardrails (pre- and post-filters, SEBI-style disclaimer) and the answering provider shown on each reply (`apps/web/lib/waveai-free.ts`).
 
 - Reorder or trim with `LLM_PRIORITY=groq,gemini,...`. Providers without a key are skipped.
 - A 429/402/quota error puts a provider on cooldown (`LLM_COOLDOWN_SECONDS`, default 900, or longer if the provider sends `Retry-After`); timeouts and 5xx get a 60-second cooldown; the request moves straight to the next provider.

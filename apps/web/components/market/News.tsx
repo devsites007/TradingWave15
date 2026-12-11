@@ -39,7 +39,7 @@ const Card = memo(function Card({ n, feature }: { n: NewsItem; feature?: boolean
 
 export function NewsGrid({ limit = 9, initial = "all", showFilters = true }: { limit?: number; initial?: string; showFilters?: boolean }) {
   const [f, setF] = useState(initial);
-  const { data, error, loading } = useMarketFetch<NewsResponse>(`/news?limit=100`, 600000);
+  const { data, error, loading } = useMarketFetch<NewsResponse>(`/news?limit=240`, 600000);
   const filter = NEWS_FILTERS.find((x) => x.k === f) ?? NEWS_FILTERS[0];
   const items = useMemo(() => (data?.items ?? []).filter((n) => !filter.tags.length || filter.tags.some((t) => n.tags.includes(t))).slice(0, limit), [data, filter, limit]);
   return (
@@ -58,15 +58,13 @@ export function NewsGrid({ limit = 9, initial = "all", showFilters = true }: { l
         ) : !data && error ? <ConnectionNotice /> : items.length ? (
           <div className="grid auto-rows-auto gap-4 md:grid-cols-3">{items.map((n, i) => <Card key={n.id} n={n} feature={i === 0 && f === "all"} />)}</div>
         ) : (
-          <AwaitingFeed title={data?.licensed_feed ? "No headlines in this category right now" : "Awaiting licensed news feed for this category"}>
-            {data?.licensed_feed ? "Try another filter." : "Headlines in this category come from a licensed market-news provider, which is not connected yet. Official releases from the Federal Reserve, ECB and SEC appear under Global, Economy, Stocks and Corporate."}
-          </AwaitingFeed>
+          <AwaitingFeed title="No headlines in this category in the last two days">Try another filter. Headlines come from Economic Times, Mint, Business Standard, BusinessLine and Google News (including Moneycontrol stories).</AwaitingFeed>
         )}
       </div>
       {data && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <SourceLine status={data.licensed_feed ? "delayed" : (data.status === "ok" ? "delayed" : "offline")} source={data.feeds.filter((x) => x.ok).map((x) => x.publisher).join(", ") + (data.licensed_feed ? ", Finnhub" : "")} asOf={data.as_of} />
-          <p className="flex items-center gap-1.5 text-[10px] text-subtle"><Newspaper size={11} /> Headlines and links only; articles stay with their publishers. Deduplicated, refreshed every 10 minutes.</p>
+          <SourceLine status={data.status === "ok" ? "delayed" : data.status === "stale" ? "stale" : "offline"} source={[...new Set(data.feeds.filter((x) => x.ok).map((x) => x.publisher))].join(", ")} asOf={data.as_of} />
+          <p className="flex items-center gap-1.5 text-[10px] text-subtle"><Newspaper size={11} /> Headlines and links only; articles stay with their publishers. Deduplicated, refreshed about every 15 minutes.</p>
         </div>
       )}
       {data?.note && <p className="mt-2 text-[11px] text-subtle">{data.note}</p>}

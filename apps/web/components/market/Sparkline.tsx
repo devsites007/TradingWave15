@@ -5,7 +5,7 @@ import { fmtPrice, useMarketFetch, type BarsResponse } from "@/lib/market";
 
 /** Interactive sparkline from real bars only. Renders nothing (a dashed baseline) without data. */
 export const Sparkline = memo(function Sparkline({ id, enabled, daily, decimals = 2, className }: { id: string; enabled: boolean; daily?: boolean; decimals?: number; className?: string }) {
-  const { data } = useMarketFetch<BarsResponse>(enabled ? `/market/bars?id=${id}&tf=${daily ? "1d" : "1h"}&limit=${daily ? 30 : 48}` : null, daily ? 1800000 : 300000);
+  const { data } = useMarketFetch<BarsResponse>(enabled ? `/market/bars?id=${encodeURIComponent(id)}&tf=${daily ? "1d" : "1h"}&limit=${daily ? 30 : 48}` : null, daily ? 1800000 : 300000);
   const [hi, setHi] = useState<number | null>(null);
   const W = 120, H = 36;
   const pts = useMemo(() => {

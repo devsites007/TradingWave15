@@ -8,14 +8,13 @@ import { Sparkline } from "./Sparkline";
 import { FlashNumber, StatusBadge } from "./Status";
 
 export const REGIONS: { key: string; title: string; sub: string; icon: typeof Globe2; ids: string[]; exchanges: string[] }[] = [
-  { key: "india", title: "India", sub: "NSE · BSE · NFO · MCX", icon: Landmark, ids: ["NIFTY50", "SENSEX", "BANKNIFTY", "NIFTYFIN", "NIFTYIT", "NIFTYMIDCAP"], exchanges: ["NSE", "BSE", "NFO", "MCX"] },
-  { key: "commodity", title: "Commodities", sub: "MCX · global spot & futures", icon: Gem, ids: ["MCXGOLD", "MCXSILVER", "MCXCRUDE", "MCXNATURALGAS", "XAUUSD", "BRENT"], exchanges: ["MCX", "GLOBAL"] },
-  { key: "us", title: "United States", sub: "NYSE · Nasdaq", icon: Building2, ids: ["NYA", "NDX", "SPX", "DJI"], exchanges: ["NYSE", "NASDAQ"] },
+  { key: "india", title: "India", sub: "NSE · BSE indices", icon: Landmark, ids: ["NIFTY50", "SENSEX", "BANKNIFTY", "NIFTYFIN", "NIFTYIT", "NIFTYMIDCAP", "INDIAVIX"], exchanges: ["NSE", "BSE"] },
+  { key: "commodity", title: "Commodities", sub: "Global futures · COMEX · NYMEX · ICE (not MCX)", icon: Gem, ids: ["GOLD", "SILVER", "WTI", "BRENT", "NATGAS", "COPPER"], exchanges: ["GLOBAL"] },
+  { key: "us", title: "United States", sub: "NYSE · Nasdaq", icon: Building2, ids: ["SPX", "IXIC", "NDX", "DJI"], exchanges: ["NYSE", "NASDAQ"] },
   { key: "europe", title: "Europe", sub: "LSE · Xetra · Euronext", icon: Euro, ids: ["FTSE", "DAX", "CAC", "STOXX600"], exchanges: ["LSE", "XETRA", "EURONEXT"] },
   { key: "asia", title: "Asia-Pacific", sub: "TSE · HKEX · SSE · KRX", icon: MountainSnow, ids: ["N225", "HSI", "SSEC", "KOSPI"], exchanges: ["TSE", "HKEX", "SSE", "KRX"] },
-  { key: "fno", title: "India F&O", sub: "NFO futures & options", icon: Landmark, ids: ["NFO:NIFTY-FUT", "NFO:BANKNIFTY-FUT", "NFO:FINNIFTY-FUT", "NFO:NIFTY-OPT", "NFO:BANKNIFTY-OPT"], exchanges: ["NFO"] },
-  { key: "stocks", title: "Global stocks", sub: "US · Europe · Asia", icon: Building2, ids: ["NASDAQ:AAPL", "NASDAQ:MSFT", "NASDAQ:NVDA", "XETRA:SAP", "EURONEXT:ASML", "TSE:7203"], exchanges: ["NASDAQ", "XETRA", "TSE"] },
-  { key: "fx", title: "Forex", sub: "ECB daily reference rates", icon: Globe2, ids: ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDINR"], exchanges: ["FX"] },
+  { key: "stocks", title: "NIFTY 50 heavyweights", sub: "NSE cash market", icon: Building2, ids: ["NSE:RELIANCE", "NSE:HDFCBANK", "NSE:ICICIBANK", "NSE:INFY", "NSE:TCS", "NSE:BHARTIARTL"], exchanges: ["NSE"] },
+  { key: "fx", title: "Forex", sub: "Interbank spot, delayed", icon: Globe2, ids: ["USDINR", "EURUSD", "GBPUSD", "USDJPY", "EURINR", "GBPINR"], exchanges: ["FX"] },
   { key: "crypto", title: "Crypto", sub: "Spot · 24×7", icon: Bitcoin, ids: ["BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD"], exchanges: ["CRYPTO"] },
 ];
 
@@ -37,7 +36,7 @@ const Row = memo(function Row({ id, feed, daily, onPick }: { id: string; feed: b
               <FlashNumber value={q.price} text={fmtPrice(q.price, q.decimals)} className="block text-sm text-fg" />
               <span className={cn("num block text-[11px]", up && "text-up", down && "text-down", !up && !down && "text-muted")}>{fmtChange(q.change, q.decimals)} · {fmtPct(q.change_pct)}</span>
             </>
-          ) : <span className="text-[11px] text-subtle">{q?.status === "offline" ? "OFFLINE" : "AWAITING FEED"}</span>}
+          ) : q ? <span className="text-[11px] text-subtle">OFFLINE</span> : <span className="ml-auto block h-4 w-16 animate-pulse rounded bg-raised" />}
         </span>
       </button>
     </li>
@@ -66,7 +65,7 @@ export function GlobalOverview({ only, onPick }: { only?: string[]; onPick?: (id
             <ul className="mt-3 divide-y divide-line/40">
               {r.ids.map((id) => {
                 const f = feeds.get(id);
-                return <Row key={id} id={id} feed={!!f?.feed} daily={!!f?.sources[0]?.includes("ECB")} onPick={onPick} />;
+                return <Row key={id} id={id} feed={!!f?.feed} daily={f?.group === "stocks"} onPick={onPick} />;
               })}
             </ul>
           </article>

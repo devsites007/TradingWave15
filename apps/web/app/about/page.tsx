@@ -6,7 +6,7 @@ import { PageHero, PageShell, Block } from "@/components/site/PageShell";
 export const metadata: Metadata = { title: "About Us", description: "TradingWave builds market intelligence and systematic-trading technology for India first: honest market data, rule-based strategy tools, deterministic backtesting and risk-first automation.", alternates: { canonical: "/about/" } };
 
 const PRINCIPLES = [
-  ["Never fabricate", "Every price, headline and calendar value shows its source, status and time. When we do not have a licensed source, we say so instead of filling the gap."],
+  ["Never fabricate", "Every price, headline and calendar value shows its source, status and time. When every source in a chain fails we show the last real value marked STALE, or nothing — never an invented number."],
   ["Rules over hunches", "Strategies are written down as versioned rules that can be validated, backtested and audited."],
   ["Reproducible by design", "The same strategy, data and settings always give the same backtest — with Indian transaction costs included."],
   ["Risk first", "Exits, sizing and account security come before features. Live execution stays locked until regulation and brokers allow it."],
@@ -25,8 +25,8 @@ export default function Page() {
       </Block>
       <Block eyebrow="Where we are" title="Status, plainly">
         <div className="grid gap-4 md:grid-cols-3 text-sm text-muted">
-          <div className="card-premium p-5"><strong className="text-fg">Available now</strong><p className="mt-2">Market portal, strategy builders, WaveAI drafting, backtesting, paper trading, read-only Angel One linking, plans & billing.</p></div>
-          <div className="card-premium p-5"><strong className="text-fg">Connecting</strong><p className="mt-2">Licensed Indian and global exchange data, licensed market news and the economic calendar.</p></div>
+          <div className="card-premium p-5"><strong className="text-fg">Available now</strong><p className="mt-2">Market portal with delayed Indian and global data and live crypto, browser backtesting and paper trading on real prices, WaveAI on free models, strategy builders, read-only Angel One linking, plans &amp; billing.</p></div>
+          <div className="card-premium p-5"><strong className="text-fg">Next</strong><p className="mt-2">Real-time licensed exchange data (needed for tick-level NSE/BSE/MCX quotes and option chains) once a vendor licence is in place.</p></div>
           <div className="card-premium p-5"><strong className="text-fg">After approval</strong><p className="mt-2">Live order execution, subject to the SEBI retail algo framework, exchange approval, broker empanelment and eligibility.</p></div>
         </div>
         <div className="mt-8 flex flex-wrap items-center gap-4">

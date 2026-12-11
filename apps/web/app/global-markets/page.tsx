@@ -7,8 +7,8 @@ export const metadata: Metadata = { title: "Global Markets", description: "US, E
 export default function Page() {
   return (
     <PageShell>
-      <PageHero eyebrow="Global markets" title="Wall Street to Tokyo, in your time zone." sub="S&P 500, Nasdaq, Dow, FTSE 100, DAX, CAC 40, STOXX 600, Nikkei 225, Hang Seng, Shanghai Composite and KOSPI — with exchange sessions and official holiday calendars where loaded." />
-      <MarketBoard overview={{ only: ["us", "europe", "asia", "stocks"], title: "Global indices and stocks" }} sessions={{ regions: ["us", "europe", "asia"], title: "Global exchange sessions" }} news={{ initial: "global", limit: 9, title: "Global news" }} calendar />
+      <PageHero eyebrow="Global markets" title="Wall Street to Tokyo, in your time zone." sub="S&P 500, Nasdaq, Dow, FTSE 100, DAX, CAC 40, STOXX 600, Nikkei 225, Hang Seng, Shanghai Composite and KOSPI — delayed, with exchange sessions and official holiday calendars where loaded." />
+      <MarketBoard chart={{ defaultId: "SPX", title: "Global index chart" }} overview={{ only: ["us", "europe", "asia", "commodity"], title: "Global indices and futures" }} sessions={{ regions: ["us", "europe", "asia"], title: "Global exchange sessions" }} news={{ initial: "global", limit: 9, title: "Global news" }} calendar />
     </PageShell>
   );
 }

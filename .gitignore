@@ -57,3 +57,7 @@ snapshots/
 *.tfstate.*
 *.tfvars
 !example.tfvars
+
+# market-data pipeline output (published to the data branch)
+data-out/
+scripts/market-data/__pycache__/

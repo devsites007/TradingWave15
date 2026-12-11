@@ -12,10 +12,11 @@ import {
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/format";
-import { ErrorBox, Skeleton } from "@/components/ui";
+import { ErrorBox, PageHeader, Skeleton } from "@/components/ui";
 import { Markdown } from "@/components/waveai/Markdown";
 import { StrategyPreview } from "@/components/waveai/StrategyPreview";
 import { ToolCallCard } from "@/components/waveai/ToolCallCard";
+import { FreeWaveAI } from "@/components/waveai/FreeWaveAI";
 
 const ICONS: Record<string, LucideIcon> = {
   strategy: WandSparkles, backtest: FlaskConical, research: Telescope, analytics: ChartColumn,
@@ -409,6 +410,34 @@ function Workspace() {
   );
 }
 
+function Guest() {
+  return (
+    <>
+      <PageHeader eyebrow="AI" title="WaveAI" subtitle="An educational market assistant that works without any API key: it answers through a chain of free models and names the one that replied. Sign in for the full agent workspace with tools." />
+      <FreeWaveAI note="Signed out or API asleep: replies come from the keyless providers. The guardrails are the same as the API's." />
+    </>
+  );
+}
+
+function Picker() {
+  const { status } = useAuth();
+  const [mode, setMode] = useState<"agents" | "free">("agents");
+  const [down, setDown] = useState(false);
+  useEffect(() => onApiStatus(setDown), []);
+  if (status !== "authed") return <Guest />;
+  return (
+    <>
+      <div className="mb-3 flex justify-end">
+        <div role="radiogroup" aria-label="WaveAI mode" className="inline-flex rounded-lg border border-line bg-bg/40 p-0.5 text-xs">
+          <button role="radio" aria-checked={mode === "agents"} onClick={() => setMode("agents")} className={cn("h-8 rounded-md px-3", mode === "agents" ? "tab-active" : "text-muted")}>Agents (API)</button>
+          <button role="radio" aria-checked={mode === "free" || down} onClick={() => setMode("free")} className={cn("h-8 rounded-md px-3", mode === "free" || down ? "tab-active" : "text-muted")}>Free model chain</button>
+        </div>
+      </div>
+      {mode === "free" || down ? <FreeWaveAI note={down ? "The TradingWave API is unreachable, so replies come from the keyless providers." : undefined} /> : <Workspace />}
+    </>
+  );
+}
+
 export default function WaveAIPage() {
-  return <Suspense fallback={<Skeleton className="h-[60vh] w-full rounded-2xl" />}><Workspace /></Suspense>;
+  return <Suspense fallback={<Skeleton className="h-[60vh] w-full rounded-2xl" />}><Picker /></Suspense>;
 }

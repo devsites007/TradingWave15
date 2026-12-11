@@ -9,7 +9,7 @@ import { FlashNumber, StatusBadge } from "@/components/market/Status";
 import { useSessions, SessionChip } from "@/components/market/Sessions";
 import { RotatingWords, SplitReveal } from "./Kinetic";
 
-const PULSE = ["BTCUSD", "ETHUSD", "NIFTY50", "SPX", "EURUSD", "USDINR"];
+const PULSE = ["NIFTY50", "SENSEX", "BANKNIFTY", "USDINR", "GOLD", "BTCUSD"];
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 const PulseRow = memo(function PulseRow({ id }: { id: string }) {
@@ -20,13 +20,13 @@ const PulseRow = memo(function PulseRow({ id }: { id: string }) {
     <li className="flex items-center justify-between gap-3 py-2.5">
       <div className="min-w-0">
         <div className="text-[13px] font-medium">{q?.short ?? id}</div>
-        <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-subtle">{q && <StatusBadge status={q.status} className="!px-1.5 !py-0 !text-[9px]" />}<span className="truncate">{q?.source ?? (q ? "no licensed source yet" : "")}</span></div>
+        <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-subtle">{q && <StatusBadge status={q.status} className="!px-1.5 !py-0 !text-[9px]" />}<span className="truncate">{q?.source ?? ""}</span></div>
       </div>
       <div className="text-right">
         {has ? (<>
           <FlashNumber value={q.price} text={fmtPrice(q.price, q.decimals)} className="block text-[15px] font-medium" />
           <span className={cn("num text-[11px]", up ? "text-up" : "text-down")}>{fmtPct(q.change_pct)}</span>
-        </>) : <span className="text-[11px] text-subtle">{q ? (q.status === "offline" ? "offline" : "awaiting feed") : <span className="inline-block h-4 w-16 animate-pulse rounded bg-raised" />}</span>}
+        </>) : <span className="text-[11px] text-subtle">{q ? "unavailable" : <span className="inline-block h-4 w-16 animate-pulse rounded bg-raised" />}</span>}
       </div>
     </li>
   );

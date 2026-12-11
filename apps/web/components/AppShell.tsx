@@ -48,6 +48,21 @@ const adminNav = [
   { group: "Return", items: [{ href: "/app", label: "Back to app", icon: LayoutDashboard, exact: true }] },
 ];
 
+/* Routes that run fully in the browser on public data, so they work signed out and with the API asleep. */
+const GUEST_PATHS = ["/app/terminal", "/app/backtest", "/app/paper", "/app/waveai"];
+const guestNav = [
+  { group: "Free tools · no sign-in", items: [
+    { href: "/app/terminal", label: "Terminal", icon: CandlestickChart, exact: false },
+    { href: "/app/backtest", label: "Backtest lab", icon: FlaskConical, exact: false },
+    { href: "/app/paper", label: "Paper trading", icon: Wallet, exact: false },
+    { href: "/app/waveai", label: "WaveAI", icon: Bot, exact: false },
+  ] },
+  { group: "Markets", items: [
+    { href: "/markets", label: "Markets dashboard", icon: Activity, exact: true },
+    { href: "/data-sources", label: "Data sources & status", icon: RadioTower, exact: true },
+  ] },
+];
+
 export function AppShell({ children, admin = false }: { children: React.ReactNode; admin?: boolean }) {
   const { user, status, logout } = useAuth();
   const router = useRouter();
@@ -60,15 +75,17 @@ export function AppShell({ children, admin = false }: { children: React.ReactNod
     api.billing.summary().then((b) => setPlan({ code: b.plan, name: b.plan_name, tight: b.usage.some((u) => u.limit !== null && u.used >= u.limit) })).catch(() => setPlan(null));
   }, [admin, status, pathname]);
 
+  const guestOk = !admin && GUEST_PATHS.some((p) => pathname.replace(/\/$/, "") === p);
+  const guest = guestOk && status !== "authed";
   useEffect(() => {
-    if (status === "anon") router.replace(`/login?next=${encodeURIComponent(pathname)}`);
-  }, [status, router, pathname]);
+    if (status === "anon" && !guestOk) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+  }, [status, router, pathname, guestOk]);
   useEffect(() => { setMobileOpen(false); }, [pathname]);
 
-  if (status === "loading" || status === "anon") {
+  if ((status === "loading" && !guestOk) || (status === "anon" && !guestOk)) {
     return <div className="grid min-h-screen place-items-center"><Loading label={status === "anon" ? "Redirecting to sign in" : "Loading workspace"} /></div>;
   }
-  const nav = admin ? adminNav : user?.role === "admin" ? [...appNav, { group: "Admin", items: [{ href: "/admin", label: "Admin console", icon: Shield, exact: false }] }] : appNav;
+  const nav = guest ? guestNav : admin ? adminNav : user?.role === "admin" ? [...appNav, { group: "Admin", items: [{ href: "/admin", label: "Admin console", icon: Shield, exact: false }] }] : appNav;
   const isActive = (href: string, exact?: boolean) => (exact ? pathname.replace(/\/$/, "") === href : pathname === href || pathname.startsWith(href + "/"));
 
   const NavList = ({ compact }: { compact: boolean }) => (
@@ -99,7 +116,14 @@ export function AppShell({ children, admin = false }: { children: React.ReactNod
 
   const UserBlock = ({ compact }: { compact: boolean }) => (
     <div className={cn("border-t border-line/60 p-3", compact && "flex flex-col items-center gap-2")}>
-      {!compact && user && (
+      {guest && !compact && (
+        <div className="mb-2 space-y-2 px-1">
+          <p className="text-[11px] leading-relaxed text-subtle">Guest mode: these tools run in your browser on public market data. Sign in to save strategies and use the API agents.</p>
+          <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="btn-primary h-9 w-full text-sm">Sign in</Link>
+          <Link href="/signup" className="btn-ghost h-9 w-full text-sm">Create free account</Link>
+        </div>
+      )}
+      {!compact && user && !guest && (
         <div className="mb-2 flex items-center gap-2.5 px-1">
           <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent/30 to-accent2/30 text-xs font-semibold">
             {(user.full_name || user.email).slice(0, 1).toUpperCase()}
@@ -116,9 +140,11 @@ export function AppShell({ children, admin = false }: { children: React.ReactNod
           {plan.code === "free" || plan.tight ? <span className="font-medium text-accent">Upgrade</span> : <span className="text-subtle">Manage</span>}
         </Link>
       )}
-      <button onClick={() => { logout(); router.replace("/login"); }} className={cn("btn w-full justify-start text-muted hover:bg-raised hover:text-fg", compact && "justify-center")} aria-label="Sign out">
-        <LogOut size={15} />{!compact && "Sign out"}
-      </button>
+      {!guest && (
+        <button onClick={() => { logout(); router.replace("/login"); }} className={cn("btn w-full justify-start text-muted hover:bg-raised hover:text-fg", compact && "justify-center")} aria-label="Sign out">
+          <LogOut size={15} />{!compact && "Sign out"}
+        </button>
+      )}
     </div>
   );
 
@@ -127,7 +153,7 @@ export function AppShell({ children, admin = false }: { children: React.ReactNod
       {/* Desktop sidebar */}
       <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line/60 bg-surface/60 backdrop-blur-xl transition-[width] lg:flex", collapsed ? "w-[68px]" : "w-60")}>
         <div className={cn("flex h-16 items-center border-b border-line/60 px-4", collapsed ? "justify-center" : "justify-between")}>
-          {collapsed ? <Link href="/app" aria-label="Dashboard"><LogoMark /></Link> : <Logo href="/app" />}
+          {collapsed ? <Link href={guest ? "/" : "/app"} aria-label="Home"><LogoMark /></Link> : <Logo href={guest ? "/" : "/app"} />}
           {!collapsed && admin && <span className="chip !text-[10px]">ADMIN</span>}
         </div>
         <NavList compact={collapsed} />
@@ -143,7 +169,7 @@ export function AppShell({ children, admin = false }: { children: React.ReactNod
           <div className="absolute inset-0 bg-bg/70 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
           <aside className="absolute inset-y-0 left-0 flex w-72 flex-col border-r border-line bg-surface">
             <div className="flex h-16 items-center justify-between border-b border-line/60 px-4">
-              <Logo href="/app" />
+              <Logo href={guest ? "/" : "/app"} />
               <button className="btn-ghost h-9 w-9 !p-0" onClick={() => setMobileOpen(false)} aria-label="Close navigation"><X size={16} /></button>
             </div>
             <NavList compact={false} />
@@ -159,13 +185,13 @@ export function AppShell({ children, admin = false }: { children: React.ReactNod
           <div className="flex items-center gap-2 text-xs text-muted">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1">
               <span className={cn("h-1.5 w-1.5 rounded-full", status === "offline" ? "bg-warn" : "bg-up")} aria-hidden />
-              {status === "offline" ? "Offline" : "Paper & research mode"}
+              {guest ? "Guest · browser mode" : status === "offline" ? "API offline · browser tools still work" : "Paper & research mode"}
             </span>
             <span className="hidden items-center gap-1.5 rounded-full border border-warn/40 px-2.5 py-1 text-warn sm:inline-flex">Live trading locked</span>
           </div>
           <div className="ml-auto flex items-center gap-2"><ThemeToggle /></div>
         </header>
-        <ApiBanner />
+        {!guest && <ApiBanner />}
         {admin && user?.role === "admin" && !user.session_mfa && (
           <div role="status" className="flex flex-wrap items-center gap-2 border-b border-warn/30 bg-warn/10 px-4 py-2 text-sm">
             <Shield size={15} className="text-warn" aria-hidden />
