@@ -13,7 +13,7 @@ export default function Page() {
       <PageHero eyebrow="Learning Academy" title="Learn how markets — and the tools — really work." sub="Plain-language education on indicators, derivatives, risk and systematic trading. Education only: no recommendations, no price targets." />
       {cats.map((c) => (
         <Block key={c} title={c}>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-stagger>
             {ARTICLES.filter((a) => a.category === c).map((a) => (
               <Link key={a.slug} href={`/learn/${a.slug}`} className="card-premium hoverable group p-6">
                 <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-subtle"><span>Education · {a.minutes} min</span><ArrowUpRight size={15} className="text-accent transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></div>

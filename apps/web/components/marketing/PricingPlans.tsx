@@ -23,16 +23,16 @@ export function PricingPlans({ compact = false }: { compact?: boolean }) {
           items={[{ id: "month", label: "Monthly" }, { id: "year", label: <>Yearly <span className="text-[10px] text-accent">2 months free</span></> }]} />
         {!compact && <Tabs label="Currency" value={currency} onChange={setCurrency} items={[{ id: "INR", label: "₹ INR" }, { id: "USD", label: "$ USD" }]} />}
       </div>
-      <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4" data-stagger>
         {PLANS.map((p) => {
           const amount = price(p, interval, currency);
           const monthly = interval === "year" ? perMonth(amount) : amount;
           return (
-            <div key={p.code} className={"relative flex flex-col rounded-2xl border border-line bg-surface p-6"}>
+            <div key={p.code}><div data-tilt className="card-premium hoverable border-flow-hover flex h-full flex-col p-6">
               <div className="text-sm font-semibold">{p.name}</div>
               <p className="mt-1 min-h-[40px] text-sm text-muted">{p.tagline}</p>
               <div className="mt-4 flex items-baseline gap-1.5">
-                <span className="num text-3xl font-semibold tracking-tight">{money(monthly, currency)}</span>
+                <span className="split-mask"><span key={`${monthly}-${currency}`} className="word-rise num text-3xl font-semibold tracking-tight">{money(monthly, currency)}</span></span>
                 <span className="text-sm text-muted">/ month</span>
               </div>
               <div className="mt-1 min-h-[32px] text-xs text-subtle">
@@ -63,7 +63,7 @@ export function PricingPlans({ compact = false }: { compact?: boolean }) {
                   {p.code === "free" ? "Start free" : p.trial_days ? `Try ${p.name} free for ${p.trial_days} days` : `Choose ${p.name}`}
                 </Link>
               )}
-            </div>
+            </div></div>
           );
         })}
       </div>

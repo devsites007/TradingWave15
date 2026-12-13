@@ -14,6 +14,7 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/format";
 import { Loading } from "./ui";
 import { PlanLimitToast } from "./billing/PlanLimitToast";
+import { RouteFade } from "./motion/RouteFade";
 
 const appNav = [
   { group: "Workspace", items: [
@@ -88,7 +89,7 @@ export function AppShell({ children, admin = false }: { children: React.ReactNod
   const nav = guest ? guestNav : admin ? adminNav : user?.role === "admin" ? [...appNav, { group: "Admin", items: [{ href: "/admin", label: "Admin console", icon: Shield, exact: false }] }] : appNav;
   const isActive = (href: string, exact?: boolean) => (exact ? pathname.replace(/\/$/, "") === href : pathname === href || pathname.startsWith(href + "/"));
 
-  const NavList = ({ compact }: { compact: boolean }) => (
+  const NavList = ({ compact }: { compact: boolean; where?: string }) => (
     <nav aria-label={admin ? "Admin" : "Application"} className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
       {nav.map((g) => (
         <div key={g.group}>
@@ -101,7 +102,7 @@ export function AppShell({ children, admin = false }: { children: React.ReactNod
                   <Link href={it.href} aria-current={active ? "page" : undefined} title={compact ? it.label : undefined}
                     className={cn("group relative flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition",
                       active ? "bg-raised text-fg" : "text-muted hover:bg-raised/60 hover:text-fg", compact && "justify-center")}>
-                    {active && <span className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent" aria-hidden />}
+                    {active && <span className="nav-bar absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent shadow-[0_0_10px_rgb(var(--accent)/0.8)]" aria-hidden />}
                     <it.icon size={16} className={active ? "text-accent" : ""} aria-hidden />
                     {!compact && <span>{it.label}</span>}
                   </Link>
@@ -166,13 +167,13 @@ export function AppShell({ children, admin = false }: { children: React.ReactNod
       {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
-          <div className="absolute inset-0 bg-bg/70 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col border-r border-line bg-surface">
+          <div className="absolute inset-0 animate-fade-up bg-bg/70 backdrop-blur-sm [animation-duration:.25s]" onClick={() => setMobileOpen(false)} />
+          <aside className="drawer-in absolute inset-y-0 left-0 flex w-72 flex-col border-r border-line bg-surface">
             <div className="flex h-16 items-center justify-between border-b border-line/60 px-4">
               <Logo href={guest ? "/" : "/app"} />
               <button className="btn-ghost h-9 w-9 !p-0" onClick={() => setMobileOpen(false)} aria-label="Close navigation"><X size={16} /></button>
             </div>
-            <NavList compact={false} />
+            <NavList compact={false} where="drawer" />
             <UserBlock compact={false} />
           </aside>
         </div>
@@ -207,7 +208,7 @@ export function AppShell({ children, admin = false }: { children: React.ReactNod
               <p className="mt-1 text-sm text-muted">Your account doesn&apos;t have the admin role.</p>
               <Link href="/app" className="btn-ghost mt-4">Back to app</Link>
             </div>
-          ) : children}
+          ) : <RouteFade key={pathname}>{children}</RouteFade>}
         </main>
       </div>
     </div>

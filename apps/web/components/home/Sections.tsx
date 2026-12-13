@@ -8,6 +8,7 @@ import { fmtPct, STATE_LABEL, useMarketFetch, type MoversResponse, type NewsResp
 import { useSessions } from "@/components/market/Sessions";
 import { StatusBadge } from "@/components/market/Status";
 import { reveal, SectionHead } from "./Kinetic";
+import { Aurora } from "@/components/motion/Aurora";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -31,11 +32,11 @@ function FactCards() {
     { k: "Latest economy headline", v: n ? n.source : null, d: n ? n.title : null, s: n ? new Date(n.published_at * 1000).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) + " IST" : "Publisher RSS", href: n?.url },
   ];
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-3 sm:grid-cols-2" data-stagger>
       {facts.map((f) => (
         <div key={f.k} className="rounded-xl border border-line/60 bg-bg/40 p-4">
           <div className="label">{f.k}</div>
-          <div className="mt-2 min-h-[1.75rem] text-lg font-semibold tracking-tight">{f.v ?? <span className="inline-block h-5 w-32 animate-pulse rounded bg-raised" />}</div>
+          <div className="mt-2 min-h-[1.75rem] text-lg font-semibold tracking-tight">{f.v ?? <span className="inline-block h-5 w-32 skeleton rounded" />}</div>
           <p className="mt-1 line-clamp-2 min-h-[2rem] text-xs text-muted">{f.href ? <a href={f.href} target="_blank" rel="noopener noreferrer" className="hover:text-fg hover:underline">{f.d}</a> : f.d}</p>
           <div className="mt-2 text-[10px] text-subtle">Source: {f.s}</div>
         </div>
@@ -95,7 +96,7 @@ export function PlatformIntro() {
       <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {PLATFORM_LINKS.map((f, i) => (
           <motion.div key={f.href} initial={reduce ? false : { opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.7, ease: EASE, delay: (i % 3) * 0.08 }}>
-            <Link href={f.href} className="card-premium hoverable group flex h-full flex-col p-6">
+            <Link href={f.href} data-tilt className="card-premium hoverable group flex h-full flex-col p-6">
               <div className="flex items-center justify-between">
                 <span className="grid h-11 w-11 place-items-center rounded-xl border border-line bg-gradient-to-br from-raised to-surface text-accent transition group-hover:border-accent/50 group-hover:shadow-glow"><f.icon size={19} /></span>
                 <span className="num text-xs text-subtle">{String(i + 1).padStart(2, "0")}</span>
@@ -129,7 +130,7 @@ export function WhyTradingWave() {
       <div className="mt-14 grid gap-px overflow-hidden rounded-3xl border border-line/60 bg-line/50 sm:grid-cols-2 lg:grid-cols-3">
         {WHY.map((w, i) => (
           <motion.div key={w.t} initial={reduce ? false : { opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.8, delay: i * 0.06 }}
-            className="group relative bg-bg p-7 transition hover:bg-surface/80">
+            data-spotlight className="group relative bg-bg p-7 transition hover:bg-surface/80">
             <w.icon size={22} className="text-accent transition duration-500 group-hover:scale-110" />
             <h3 className="mt-6 text-base font-semibold tracking-tight">{w.t}</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted">{w.d}</p>
@@ -144,15 +145,16 @@ export function WhyTradingWave() {
 /* ---------------------------------------------------------------- CTA */
 export function FinalCta() {
   return (
-    <section className="relative overflow-hidden border-t border-line/50 py-24 md:py-32">
+    <section className="relative isolate overflow-hidden border-t border-line/50 py-24 md:py-32">
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(60%_70%_at_50%_100%,rgb(var(--accent)/0.18),transparent_70%),radial-gradient(40%_50%_at_20%_0%,rgb(var(--accent-2)/0.14),transparent_70%)]" aria-hidden />
+      <Aurora className="-z-10" />
       <div className="grid-bg absolute inset-0 -z-10 opacity-60 [mask-image:radial-gradient(60%_60%_at_50%_60%,black,transparent)]" aria-hidden />
       <div className="mx-auto max-w-4xl px-5 text-center md:px-8">
         <motion.h2 {...reveal} className="text-[clamp(2.2rem,5vw,4rem)] font-semibold leading-[1.04] tracking-[-0.04em]"><span className="text-gradient">Your Trading Journey Starts Here.</span></motion.h2>
         <motion.p {...reveal} className="mx-auto mt-6 max-w-2xl text-base text-muted md:text-lg">Explore the markets, build your strategies and experience a smarter approach to systematic trading.</motion.p>
         <motion.div {...reveal} className="mt-10 flex flex-wrap justify-center gap-3">
-          <Link href="/signup" className="btn-primary h-12 px-7 text-[15px]">Create Free Account <ArrowRight size={16} /></Link>
-          <Link href="/login" className="btn-ghost h-12 px-7 text-[15px]">Sign In</Link>
+          <Link href="/signup" data-magnetic className="btn-primary h-12 px-7 text-[15px]">Create Free Account <ArrowRight size={16} /></Link>
+          <Link href="/login" data-magnetic className="btn-ghost h-12 px-7 text-[15px]">Sign In</Link>
         </motion.div>
         <p className="mt-6 text-xs text-subtle">Free plan, no card required · TOTP two-factor available · Works on mobile</p>
       </div>

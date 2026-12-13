@@ -37,7 +37,7 @@ export function SessionsBoard({ regions }: { regions?: string[] }) {
   const { data } = useSessions();
   const now = useNow();
   const rows = (data?.exchanges ?? []).filter((s) => !regions || regions.includes(s.region));
-  if (!data) return <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-raised/60" />)}</div>;
+  if (!data) return <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-16 skeleton rounded-xl" />)}</div>;
   return (
     <div>
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

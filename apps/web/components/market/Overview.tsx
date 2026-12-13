@@ -36,7 +36,7 @@ const Row = memo(function Row({ id, feed, daily, onPick }: { id: string; feed: b
               <FlashNumber value={q.price} text={fmtPrice(q.price, q.decimals)} className="block text-sm text-fg" />
               <span className={cn("num block text-[11px]", up && "text-up", down && "text-down", !up && !down && "text-muted")}>{fmtChange(q.change, q.decimals)} · {fmtPct(q.change_pct)}</span>
             </>
-          ) : q ? <span className="text-[11px] text-subtle">OFFLINE</span> : <span className="ml-auto block h-4 w-16 animate-pulse rounded bg-raised" />}
+          ) : q ? <span className="text-[11px] text-subtle">OFFLINE</span> : <span className="ml-auto block h-4 w-16 skeleton rounded" />}
         </span>
       </button>
     </li>
@@ -50,7 +50,7 @@ export function GlobalOverview({ only, onPick }: { only?: string[]; onPick?: (id
   useMarketSubscription(regions.flatMap((r) => r.ids));
   const sessions = useSessions();
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-stagger>
       {regions.map((r) => {
         const ex = (sessions.data?.exchanges ?? []).filter((s) => r.exchanges.includes(s.id));
         return (

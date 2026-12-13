@@ -18,7 +18,7 @@ const Card = memo(function Card({ n, feature }: { n: NewsItem; feature?: boolean
     <article className={cn("card-premium hoverable group flex flex-col overflow-hidden", feature && "md:col-span-2 md:row-span-2")}>
       {n.image ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={n.image} alt="" loading="lazy" className={cn("w-full object-cover", feature ? "h-56" : "h-32")} />
+        <span className="block overflow-hidden"><img src={n.image} alt="" loading="lazy" className={cn("w-full object-cover transition duration-700 ease-out group-hover:scale-[1.04]", feature ? "h-56" : "h-32")} /></span>
       ) : (
         <div className={cn("relative grid place-items-center overflow-hidden border-b border-line/50 bg-gradient-to-br from-raised to-surface", feature ? "h-40" : "h-20")} aria-hidden>
           <div className="grid-bg absolute inset-0 opacity-60" /><span className="relative text-[11px] font-semibold uppercase tracking-[0.2em] text-subtle">{n.source}</span>
@@ -56,7 +56,7 @@ export function NewsGrid({ limit = 9, initial = "all", showFilters = true }: { l
         {!data && loading ? (
           <div className="grid gap-4 md:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-48 w-full rounded-2xl" />)}</div>
         ) : !data && error ? <ConnectionNotice /> : items.length ? (
-          <div className="grid auto-rows-auto gap-4 md:grid-cols-3">{items.map((n, i) => <Card key={n.id} n={n} feature={i === 0 && f === "all"} />)}</div>
+          <div className="grid auto-rows-auto gap-4 md:grid-cols-3" data-stagger>{items.map((n, i) => <Card key={n.id} n={n} feature={i === 0 && f === "all"} />)}</div>
         ) : (
           <AwaitingFeed title="No headlines in this category in the last two days">Try another filter. Headlines come from Economic Times, Mint, Business Standard, BusinessLine and Google News (including Moneycontrol stories).</AwaitingFeed>
         )}

@@ -15,7 +15,7 @@ export function PlanLimitToast() {
   }, []);
   if (!d) return null;
   return (
-    <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 w-[min(420px,calc(100vw-2.5rem))] rounded-2xl border border-accent/40 bg-surface p-4 shadow-glass">
+    <div role="status" aria-live="polite" className="toast-in glass fixed bottom-5 right-5 z-50 w-[min(420px,calc(100vw-2.5rem))] rounded-2xl border border-accent/40 !bg-surface/90 p-4 shadow-glass">
       <div className="flex items-start gap-3">
         <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent"><Gauge size={17} /></div>
         <div className="min-w-0 flex-1">

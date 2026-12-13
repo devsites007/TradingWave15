@@ -5,42 +5,75 @@ import { cn } from "@/lib/format";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** Masked line reveal: each word rises out of its own clipping box, staggered. */
+/**
+ * Hero headline: per-character masked rise with blur-in, staggered across the whole sentence.
+ * Pure CSS keyframes (see `.split-char` in globals.css), so it starts on first paint without waiting
+ * for JavaScript and cannot cause a hydration mismatch. The accent word rises as one piece and carries
+ * the shimmer sweep. Screen readers get the plain sentence once.
+ */
 export function SplitReveal({ lines, className, delay = 0, as: Tag = "h1", accentLast = false }: { lines: string[]; className?: string; delay?: number; as?: "h1" | "h2"; accentLast?: boolean }) {
-  const reduce = useReducedMotion();
-  let w = 0;
+  let c = 0;
+  const base = Math.round(delay * 1000);
   return (
-    <Tag className={className} aria-label={lines.join(" ")}>
-      {lines.map((line, li) => (
-        <span key={li} className="block" aria-hidden>
-          {line.split(" ").map((word, wi, arr) => {
-            const i = w++;
-            const accent = accentLast && li === lines.length - 1 && wi === arr.length - 1;
-            return (
-              <span key={wi} className="inline-block overflow-hidden pb-[0.12em] align-top" style={{ marginRight: wi < arr.length - 1 ? "0.26em" : 0 }}>
-                <motion.span className={cn("inline-block will-change-transform", accent && "text-gradient-accent")}
-                  initial={reduce ? false : { y: "110%", rotate: 4, opacity: 0 }} animate={{ y: "0%", rotate: 0, opacity: 1 }}
-                  transition={{ duration: 0.9, ease: EASE, delay: delay + i * 0.075 }}>{word}</motion.span>
-              </span>
-            );
-          })}
-        </span>
-      ))}
+    <Tag className={className}>
+      <span className="sr-only">{lines.join(" ")}</span>
+      <span aria-hidden>
+        {lines.map((line, li) => (
+          <span key={li} className="block">
+            {line.split(" ").map((word, wi, arr) => {
+              const accent = accentLast && li === lines.length - 1 && wi === arr.length - 1;
+              const gap = wi < arr.length - 1 ? "0.26em" : 0;
+              if (accent) {
+                const d = base + c * 28; c += word.length;
+                return (
+                  <span key={wi} className="split-mask" style={{ marginRight: gap }}>
+                    <span className="split-word text-shimmer" style={{ ["--d" as string]: d + 120 }}>{word}</span>
+                  </span>
+                );
+              }
+              return (
+                <span key={wi} className="split-mask split-word-wrap" style={{ marginRight: gap, ["--d" as string]: base + c * 28 }}>
+                  {Array.from(word).map((ch, ci) => {
+                    const d = base + c++ * 28;
+                    return <span key={ci} className="split-char" style={{ ["--d" as string]: d }}>{ch}</span>;
+                  })}
+                </span>
+              );
+            })}
+          </span>
+        ))}
+      </span>
     </Tag>
   );
 }
 
-/** Words that swap vertically inside a fixed mask. */
-export function RotatingWords({ words, interval = 2200, className }: { words: string[]; interval?: number; className?: string }) {
+/**
+ * Rotating highlight word with a typewriter-style per-letter blur-in. Every word is stacked in the same
+ * grid cell (invisible ones only reserve space), so the line never changes width: zero layout shift.
+ */
+export function RotatingWords({ words, interval = 2600, className }: { words: string[]; interval?: number; className?: string }) {
   const [i, setI] = useState(0);
   const reduce = useReducedMotion();
-  useEffect(() => { if (reduce) return; const t = setInterval(() => setI((n) => (n + 1) % words.length), interval); return () => clearInterval(t); }, [words.length, interval, reduce]);
+  useEffect(() => {
+    if (reduce) return;
+    const t = setInterval(() => { if (!document.hidden) setI((n) => (n + 1) % words.length); }, interval);
+    return () => clearInterval(t);
+  }, [words.length, interval, reduce]);
   return (
-    <span className={cn("relative inline-flex h-[1.4em] overflow-hidden align-bottom leading-[1.4em]", className)} aria-live="off">
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span key={words[i]} className="inline-block whitespace-nowrap" initial={{ y: "100%", opacity: 0 }} animate={{ y: "0%", opacity: 1 }} exit={{ y: "-100%", opacity: 0 }}
-          transition={{ duration: 0.5, ease: EASE }}>{words[i]}</motion.span>
-      </AnimatePresence>
+    <span className={cn("relative inline-grid align-bottom", className)}>
+      <span className="sr-only">{words.join(", ")}</span>
+      {words.map((w) => <span key={w} aria-hidden className="invisible col-start-1 row-start-1 whitespace-nowrap">{w}</span>)}
+      <span aria-hidden className="col-start-1 row-start-1 overflow-hidden whitespace-nowrap">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span key={words[i]} className="inline-block text-gradient-accent"
+            initial="in" animate="show" exit="out"
+            variants={{ in: {}, show: { transition: { staggerChildren: 0.032 } }, out: { opacity: 0, y: "-60%", transition: { duration: 0.28, ease: EASE } } }}>
+            {Array.from(words[i]).map((ch, k) => (
+              <motion.span key={k} className="inline-block whitespace-pre" variants={{ in: { opacity: 0, y: "70%" }, show: { opacity: 1, y: "0%", transition: { duration: 0.45, ease: EASE } } }}>{ch}</motion.span>
+            ))}
+          </motion.span>
+        </AnimatePresence>
+      </span>
     </span>
   );
 }
@@ -67,23 +100,30 @@ export const reveal = {
   transition: { duration: 0.7, ease: EASE },
 } as const;
 
-/** Section heading with eyebrow + masked reveal on scroll. */
+/** Section heading: eyebrow line draws in, then the title rises word by word out of its own mask with a
+    blur-in; the last word carries the accent shimmer. One IntersectionObserver per heading flips `data-in`;
+    the motion itself is CSS (`.sh-*` in globals.css), so there are no per-word animation components. */
 export function SectionHead({ eyebrow, title, sub, align = "left", action }: { eyebrow: string; title: string; sub?: string; align?: "left" | "center"; action?: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
-  const reduce = useReducedMotion();
+  const words = title.split(" ");
   return (
-    <div ref={ref} className={cn("flex flex-col gap-5 md:flex-row md:items-end md:justify-between", align === "center" && "items-center text-center md:flex-col md:items-center")}>
+    <div ref={ref} data-in={inView ? "" : undefined} className={cn("sh flex flex-col gap-5 md:flex-row md:items-end md:justify-between", align === "center" && "items-center text-center md:flex-col md:items-center")}>
       <div className={cn("max-w-3xl", align === "center" && "mx-auto")}>
-        <motion.div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-accent" initial={reduce ? false : { opacity: 0, x: -8 }} animate={inView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.6, ease: EASE }}>
-          <span className="h-px w-6 bg-accent" aria-hidden />{eyebrow}
-        </motion.div>
+        <div className="sh-fade inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">
+          <span className="sh-line h-px w-6 origin-left bg-accent" aria-hidden />{eyebrow}
+        </div>
         <h2 className="mt-4 text-[clamp(1.9rem,3.6vw,3rem)] font-semibold leading-[1.06] tracking-[-0.035em]">
-          <span className="block overflow-hidden pb-[0.1em]">
-            <motion.span className="block" initial={reduce ? false : { y: "105%" }} animate={inView ? { y: "0%" } : {}} transition={{ duration: 0.9, ease: EASE, delay: 0.05 }}>{title}</motion.span>
+          <span className="sr-only">{title}</span>
+          <span aria-hidden>
+            {words.map((w, i) => (
+              <span key={i} className="split-mask" style={{ marginRight: i < words.length - 1 ? "0.25em" : 0 }}>
+                <span className={cn("sh-word inline-block", i === words.length - 1 && "text-shimmer")} style={{ ["--d" as string]: 60 + i * 50 }}>{w}</span>
+              </span>
+            ))}
           </span>
         </h2>
-        {sub && <motion.p className="mt-4 max-w-2xl text-base leading-relaxed text-muted md:text-lg" initial={reduce ? false : { opacity: 0, y: 10 }} animate={inView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.7, ease: EASE, delay: 0.2 }}>{sub}</motion.p>}
+        {sub && <p className="sh-fade mt-4 max-w-2xl text-base leading-relaxed text-muted md:text-lg" style={{ ["--d" as string]: 260 }}>{sub}</p>}
       </div>
       {action}
     </div>

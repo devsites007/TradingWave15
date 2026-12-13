@@ -1,16 +1,15 @@
 "use client";
 import Link from "next/link";
 import { memo } from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Radio } from "lucide-react";
 import { cn } from "@/lib/format";
 import { fmtPct, fmtPrice, useMarketSubscription, useQuote } from "@/lib/market";
 import { FlashNumber, StatusBadge } from "@/components/market/Status";
 import { useSessions, SessionChip } from "@/components/market/Sessions";
 import { RotatingWords, SplitReveal } from "./Kinetic";
+import { Aurora } from "@/components/motion/Aurora";
 
 const PULSE = ["NIFTY50", "SENSEX", "BANKNIFTY", "USDINR", "GOLD", "BTCUSD"];
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 const PulseRow = memo(function PulseRow({ id }: { id: string }) {
   const q = useQuote(id);
@@ -26,7 +25,7 @@ const PulseRow = memo(function PulseRow({ id }: { id: string }) {
         {has ? (<>
           <FlashNumber value={q.price} text={fmtPrice(q.price, q.decimals)} className="block text-[15px] font-medium" />
           <span className={cn("num text-[11px]", up ? "text-up" : "text-down")}>{fmtPct(q.change_pct)}</span>
-        </>) : <span className="text-[11px] text-subtle">{q ? "unavailable" : <span className="inline-block h-4 w-16 animate-pulse rounded bg-raised" />}</span>}
+        </>) : q ? <span className="text-[11px] text-subtle">unavailable</span> : <span className="flex flex-col items-end gap-1.5 py-0.5" aria-hidden><span className="skeleton block h-4 w-20 rounded" /><span className="skeleton block h-3 w-10 rounded" /></span>}
       </div>
     </li>
   );
@@ -39,8 +38,7 @@ function MarketPulse() {
   return (
     <div className="relative">
       <div className="absolute -inset-10 -z-10 rounded-[48px] bg-[radial-gradient(55%_55%_at_60%_40%,rgb(var(--accent)/0.22),transparent_70%)] blur-2xl" aria-hidden />
-      <div className="card-premium overflow-hidden backdrop-blur-xl">
-        <div className="glow-ring" aria-hidden />
+      <div className="card-premium border-flow overflow-hidden backdrop-blur-xl">
         <div className="flex items-center justify-between border-b border-line/60 px-4 py-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted"><Radio size={13} className="text-accent" /> Market pulse</div>
           <Link href="/markets" className="inline-flex items-center gap-1 text-[11px] text-accent hover:underline">All markets <ArrowUpRight size={12} /></Link>
@@ -48,7 +46,7 @@ function MarketPulse() {
         <ul className="divide-y divide-line/50 px-4">{PULSE.map((id) => <PulseRow key={id} id={id} />)}</ul>
         <div className="border-t border-line/60 px-4 py-3">
           <div className="label mb-2">Sessions now</div>
-          <div className="flex flex-wrap gap-1.5">{ex.length ? ex.map((s) => <SessionChip key={s.id} s={s} />) : Array.from({ length: 6 }).map((_, i) => <span key={i} className="h-5 w-20 animate-pulse rounded-full bg-raised" />)}</div>
+          <div className="flex flex-wrap gap-1.5">{ex.length ? ex.map((s) => <SessionChip key={s.id} s={s} />) : Array.from({ length: 6 }).map((_, i) => <span key={i} className="h-5 w-20 skeleton rounded-full" />)}</div>
         </div>
       </div>
     </div>
@@ -56,32 +54,30 @@ function MarketPulse() {
 }
 
 export function Hero() {
-  const reduce = useReducedMotion();
   return (
     <section className="noise relative isolate overflow-hidden">
       <div className="absolute inset-0 -z-20 bg-[radial-gradient(80%_60%_at_50%_-10%,rgb(var(--accent-2)/0.16),transparent_60%),radial-gradient(50%_40%_at_90%_30%,rgb(var(--accent)/0.12),transparent_70%)]" aria-hidden />
+      <Aurora className="-z-20" />
       <div className="grid-bg absolute inset-0 -z-10 [mask-image:radial-gradient(75%_65%_at_50%_35%,black,transparent)]" aria-hidden />
       <div className="mx-auto grid max-w-[1440px] items-center gap-14 px-5 pb-20 pt-14 md:px-8 lg:grid-cols-[1.25fr_0.9fr] lg:pb-28 lg:pt-24">
         <div>
-          <motion.div initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }}
-            className="inline-flex items-center gap-2.5 rounded-full border border-line/80 bg-surface/60 py-1 pl-1 pr-3 text-xs text-muted backdrop-blur">
+          <div className="enter-up inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-2xl border sm:rounded-full border-line/80 bg-surface/60 py-1 pl-1 pr-3 text-xs text-muted backdrop-blur" style={{ ["--d" as string]: 0 }}>
             <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">TradingWave</span>
-            Market intelligence for <RotatingWords words={["Indian equities", "derivatives", "commodities", "global indices", "crypto", "forex"]} className="font-medium text-fg" />
-          </motion.div>
-          <SplitReveal lines={["Navigate Markets.", "Trade With Intelligence."]} accentLast delay={0.15}
+            <span>Market intelligence for <RotatingWords words={["Indian equities", "derivatives", "commodities", "global indices", "crypto", "forex"]} className="font-medium text-fg" /></span>
+          </div>
+          <SplitReveal lines={["Navigate Markets.", "Trade With Intelligence."]} accentLast delay={0.12}
             className="mt-7 text-display font-semibold" />
-          <motion.p initial={reduce ? false : { opacity: 0, y: 14, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.9, ease: EASE, delay: 0.75 }}
-            className="mt-7 max-w-2xl text-base leading-relaxed text-muted md:text-lg">
+          <p className="enter-blur mt-7 max-w-2xl text-base leading-relaxed text-muted md:text-lg" style={{ ["--d" as string]: 380 }}>
             Discover global financial markets, track opportunities, analyze market movements and automate your trading strategies with TradingWave — your intelligent destination for modern trading.
-          </motion.p>
-          <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE, delay: 0.9 }} className="mt-9 flex flex-wrap gap-3">
-            <Link href="/markets" className="btn-primary group h-12 px-6 text-[15px]">Explore Markets <ArrowRight size={16} className="transition group-hover:translate-x-0.5" /></Link>
-            <Link href="/signup" className="btn-ghost h-12 px-6 text-[15px]">Create Free Account</Link>
-          </motion.div>
+          </p>
+          <div className="enter-up mt-9 flex flex-wrap gap-3" style={{ ["--d" as string]: 560 }}>
+            <Link href="/markets" data-magnetic className="btn-primary group h-12 px-6 text-[15px]">Explore Markets <ArrowRight size={16} className="transition group-hover:translate-x-0.5" /></Link>
+            <Link href="/signup" data-magnetic className="btn-ghost h-12 px-6 text-[15px]">Create Free Account</Link>
+          </div>
         </div>
-        <motion.div initial={reduce ? false : { opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 1, ease: EASE, delay: 0.4 }}>
+        <div className="enter-rise" style={{ ["--d" as string]: 300 }}>
           <MarketPulse />
-        </motion.div>
+        </div>
       </div>
     </section>
   );

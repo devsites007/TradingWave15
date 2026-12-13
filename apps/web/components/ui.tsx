@@ -21,9 +21,14 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: strin
   return (
     <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div>
-        {eyebrow && <div className="label mb-1.5">{eyebrow}</div>}
-        <h1 className="text-2xl font-semibold tracking-tight md:text-[28px]">{title}</h1>
-        {subtitle && <p className="mt-1.5 max-w-2xl text-sm text-muted">{subtitle}</p>}
+        {eyebrow && <div className="label enter-up mb-1.5">{eyebrow}</div>}
+        <h1 className="text-2xl font-semibold tracking-tight md:text-[28px]">
+          <span className="sr-only">{title}</span>
+          <span aria-hidden>{title.split(" ").map((w, i, a) => (
+            <span key={i} className="split-mask" style={{ marginRight: i < a.length - 1 ? "0.25em" : 0 }}><span className="word-rise" style={{ ["--d" as string]: i * 45 }}>{w}</span></span>
+          ))}</span>
+        </h1>
+        {subtitle && <p className="enter-blur mt-1.5 max-w-2xl text-sm text-muted" style={{ ["--d" as string]: 180 }}>{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -41,9 +46,7 @@ export function Stat({ label, value, sub, tone }: { label: string; value: React.
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("relative overflow-hidden rounded-md bg-raised", className)} aria-hidden>
-    <div className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-fg/5 to-transparent" />
-  </div>;
+  return <div className={cn("skeleton rounded-md", className)} aria-hidden />;
 }
 
 export function Loading({ label = "Loading" }: { label?: string }) {
@@ -97,8 +100,9 @@ export function Tabs<T extends string>({ value, onChange, items, label }: { valu
       {items.map((it) => (
         <button key={it.id} role="tab" aria-selected={value === it.id} tabIndex={value === it.id ? 0 : -1}
           onClick={() => onChange(it.id)}
-          className={cn("rounded-lg px-3 py-1.5 text-sm transition", value === it.id ? "bg-raised font-medium text-fg shadow-sm" : "text-muted hover:text-fg")}>
-          {it.label}
+          className={cn("relative rounded-lg px-3 py-1.5 text-sm transition", value === it.id ? "font-medium text-fg" : "text-muted hover:text-fg")}>
+          {value === it.id && <span className="tab-pill absolute inset-0 rounded-lg bg-raised shadow-sm ring-1 ring-line/70" aria-hidden />}
+          <span className="relative">{it.label}</span>
         </button>
       ))}
     </div>
@@ -118,8 +122,8 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="absolute inset-0 bg-bg/75 backdrop-blur-sm" onClick={onClose} />
-      <div ref={ref} className={cn("panel relative max-h-[90vh] w-full overflow-y-auto p-6 shadow-glass", wide ? "max-w-3xl" : "max-w-md")}>
+      <div className="absolute inset-0 animate-fade-up bg-bg/75 backdrop-blur-sm [animation-duration:.25s]" onClick={onClose} />
+      <div ref={ref} className={cn("toast-in panel relative max-h-[90vh] w-full overflow-y-auto p-6 shadow-glass", wide ? "max-w-3xl" : "max-w-md")}>
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="text-base font-semibold tracking-tight">{title}</h2>
           <button data-close className="btn-ghost h-7 w-7 !p-0" aria-label="Close" onClick={onClose}><X size={14} /></button>

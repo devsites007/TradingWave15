@@ -14,6 +14,7 @@ import { NewsGrid } from "@/components/market/News";
 import { EconomicCalendar } from "@/components/market/EconomicCalendar";
 import { ConnectionNotice } from "@/components/market/Status";
 import { Lazy } from "@/components/site/Lazy";
+import { RouteFade } from "@/components/motion/RouteFade";
 
 export function HomePage() {
   const [chartId, setChartId] = useState<string | undefined>(undefined);
@@ -25,7 +26,7 @@ export function HomePage() {
   return (
     <>
       <SiteHeader />
-      <main id="main">
+      <main id="main"><RouteFade>
         <Hero />
         <MarketTicker />
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 py-3 md:px-8"><TickerLegend /><ConnectionNotice className="!py-1.5" /></div>
@@ -64,7 +65,7 @@ export function HomePage() {
         <PlatformIntro />
         <WhyTradingWave />
         <FinalCta />
-      </main>
+      </RouteFade></main>
       <SiteFooter />
     </>
   );

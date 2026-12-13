@@ -8,6 +8,8 @@ import {
 import { MarketsInMotion } from "@/components/market/MarketsInMotion";
 import { SiteFooter, SiteHeader } from "@/components/marketing/SiteChrome";
 import { PricingPlans } from "@/components/marketing/PricingPlans";
+import { RouteFade } from "@/components/motion/RouteFade";
+import { Aurora } from "@/components/motion/Aurora";
 
 const fade = { initial: { opacity: 0, y: 14 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-60px" }, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } } as const;
 
@@ -42,9 +44,10 @@ export function PlatformOverview() {
   return (
     <>
       <SiteHeader />
-      <main id="main">
+      <main id="main"><RouteFade>
         {/* HERO */}
-        <section className="relative overflow-hidden">
+        <section className="relative isolate overflow-hidden">
+          <Aurora className="-z-10" />
           <div className="grid-bg absolute inset-0 [mask-image:radial-gradient(70%_60%_at_50%_30%,black,transparent)]" aria-hidden />
           <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-14 md:px-8 lg:grid-cols-[1.05fr_1fr] lg:pb-28 lg:pt-24">
             <div>
@@ -54,14 +57,14 @@ export function PlatformOverview() {
               <motion.h1 {...fade} transition={{ ...fade.transition, delay: 0.05 }}
                 className="mt-6 text-[40px] font-semibold leading-[1.04] tracking-[-0.035em] sm:text-5xl lg:text-[64px]">
                 Trade smarter.<br />
-                <span className="bg-gradient-to-r from-accent to-accent2 bg-clip-text text-transparent">Automate better.</span>
+                <span className="text-shimmer">Automate better.</span>
               </motion.h1>
               <motion.p {...fade} transition={{ ...fade.transition, delay: 0.1 }} className="mt-6 max-w-xl text-base leading-relaxed text-muted md:text-lg">
                 Build rules-based strategies visually, in plain English or in code. Backtest them with real Indian charges, rehearse in paper trading,
                 and graduate to broker execution when regulation allows.
               </motion.p>
               <motion.div {...fade} transition={{ ...fade.transition, delay: 0.15 }} className="mt-8 flex flex-wrap gap-3">
-                <Link href="/signup" className="btn-primary h-11 px-5">Start building <ArrowRight size={16} /></Link>
+                <Link href="/signup" data-magnetic className="btn-primary h-11 px-5">Start building <ArrowRight size={16} /></Link>
                 <Link href="/platform#flow" className="btn-ghost h-11 px-5">See the workflow</Link>
               </motion.div>
               <motion.dl {...fade} transition={{ ...fade.transition, delay: 0.2 }} className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-line/60 pt-6">
@@ -86,7 +89,7 @@ export function PlatformOverview() {
             </motion.div>
             <ol className="relative mt-14 grid gap-px overflow-hidden rounded-2xl border border-line/70 bg-line/70 sm:grid-cols-2 lg:grid-cols-4">
               {flow.map((s, i) => (
-                <motion.li key={s.k} {...fade} transition={{ ...fade.transition, delay: i * 0.04 }} className="group relative bg-surface p-6 transition hover:bg-raised">
+                <motion.li key={s.k} {...fade} transition={{ ...fade.transition, delay: i * 0.04 }} data-spotlight className="group relative bg-surface p-6 transition hover:bg-raised">
                   <div className="flex items-center justify-between">
                     <span className="num text-xs text-subtle">{String(i + 1).padStart(2, "0")}</span>
                     <s.icon size={18} className="text-accent" aria-hidden />
@@ -181,7 +184,7 @@ export function PlatformOverview() {
             </motion.div>
           </div>
         </section>
-      </main>
+      </RouteFade></main>
       <SiteFooter />
     </>
   );

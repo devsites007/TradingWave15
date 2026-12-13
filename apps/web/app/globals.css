@@ -79,11 +79,12 @@ body { font-feature-settings: "ss01", "cv11"; -webkit-font-smoothing: antialiase
 .hairline { background: linear-gradient(90deg, transparent, rgb(var(--line)), transparent); height: 1px; }
 .card-premium {
   position: relative; border-radius: 18px; border: 1px solid rgb(var(--line) / 0.7);
-  background: linear-gradient(180deg, rgb(var(--surface) / 0.92), rgb(var(--surface) / 0.7));
+  background: radial-gradient(520px circle at var(--mx, -999px) var(--my, -999px), rgb(var(--accent) / .075), transparent 42%),
+              linear-gradient(180deg, rgb(var(--surface) / 0.92), rgb(var(--surface) / 0.7));
   box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.035) inset, 0 24px 48px -32px rgb(0 0 0 / 0.6);
-  transition: border-color .3s ease, transform .3s cubic-bezier(.22,1,.36,1), box-shadow .3s ease;
+  transition: border-color .3s ease, transform .5s cubic-bezier(.22,1,.36,1), translate .3s cubic-bezier(.22,1,.36,1), box-shadow .3s ease;
 }
-.card-premium.hoverable:hover { border-color: rgb(var(--accent) / 0.45); transform: translateY(-2px); box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.05) inset, 0 30px 60px -30px rgb(var(--accent) / 0.25); }
+.card-premium.hoverable:hover { border-color: rgb(var(--accent) / 0.45); translate: 0 -2px; box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.05) inset, 0 30px 60px -30px rgb(var(--accent) / 0.25); }
 .glow-ring { position: absolute; inset: -1px; border-radius: inherit; padding: 1px; background: linear-gradient(140deg, rgb(var(--accent) / .5), transparent 35%, transparent 65%, rgb(var(--accent-2) / .45)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
 .marquee-mask { mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
 .marquee-track:hover, .marquee-track:focus-within { animation-play-state: paused; }
@@ -91,7 +92,188 @@ body { font-feature-settings: "ss01", "cv11"; -webkit-font-smoothing: antialiase
 .scrollbar-none { scrollbar-width: none; } .scrollbar-none::-webkit-scrollbar { display: none; }
 .tab-active { color: rgb(var(--fg)); background: rgb(var(--raised)); box-shadow: inset 0 0 0 1px rgb(var(--line)); }
 
+
+/* ======================================================================================
+   Motion system v15.3 — CSS-first, GPU-cheap (transform / opacity / filter only).
+   Pointer-driven vars (--mx/--my, --rx/--ry, --tx/--ty) are written by components/motion/Effects.tsx.
+   ====================================================================================== */
+:root { --ease-out: cubic-bezier(.22,1,.36,1); --ease-spring: cubic-bezier(.34,1.56,.64,1); }
+
+/* ---- Lenis smooth scroll (marketing pages, fine pointers only) ---- */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* ---- Text motion ---- */
+.split-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .12em; margin-bottom: -.12em; white-space: nowrap; }
+.split-char, .split-word { display: inline-block; animation: tw-char-rise .95s var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
+.split-word { animation-duration: 1.1s; }
+@keyframes tw-char-rise {
+  0% { transform: translate3d(0, 108%, 0) rotate(5deg); opacity: 0; filter: blur(10px); }
+  55% { filter: blur(0); }
+  100% { transform: none; opacity: 1; filter: none; }
+}
+.text-shimmer {
+  background-image: linear-gradient(100deg, rgb(var(--accent)) 0%, rgb(var(--accent-2)) 40%, rgb(255 255 255 / .95) 50%, rgb(var(--accent-2)) 60%, rgb(var(--accent)) 100%);
+  background-size: 250% 100%; background-position: 100% 0;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: tw-shimmer 6s ease-in-out 1.4s 4;
+}
+html:not(.dark) .text-shimmer { background-image: linear-gradient(100deg, rgb(var(--accent)) 0%, rgb(var(--accent-2)) 40%, rgb(125 211 252) 50%, rgb(var(--accent-2)) 60%, rgb(var(--accent)) 100%); }
+.split-word.text-shimmer, .word-rise.text-shimmer {
+  animation: tw-char-rise 1.05s var(--ease-out) both, tw-shimmer 6s ease-in-out 4;
+  animation-delay: calc(var(--d, 0) * 1ms), calc(var(--d, 0) * 1ms + 1200ms);
+}
+@keyframes tw-shimmer { 0%, 55% { background-position: 100% 0; } 85%, 100% { background-position: 0% 0; } }
+
+/* entrance helpers (time-based, run on first paint — no JS needed) */
+.enter-up { animation: tw-enter-up .8s var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
+.enter-blur { animation: tw-enter-blur 1s var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
+.enter-rise { animation: tw-enter-rise 1.1s var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
+@keyframes tw-enter-up { from { opacity: 0; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: none; } }
+@keyframes tw-enter-blur { from { opacity: 0; transform: translate3d(0, 14px, 0); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes tw-enter-rise { from { opacity: 0; transform: translate3d(0, 28px, 0) scale(.975); } to { opacity: 1; transform: none; } }
+
+/* SectionHead: CSS-driven reveal toggled by data-in */
+.sh .sh-word, .sh .sh-fade, .sh .sh-line { opacity: 0; }
+.sh[data-in] .sh-word { animation: tw-char-rise .9s var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
+.sh[data-in] .sh-word.text-shimmer { animation: tw-char-rise .9s var(--ease-out) both, tw-shimmer 6s ease-in-out 4; animation-delay: calc(var(--d, 0) * 1ms), calc(var(--d, 0) * 1ms + 1100ms); }
+.sh[data-in] .sh-fade { animation: tw-enter-blur .8s var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
+.sh[data-in] .sh-line { animation: tw-line .8s var(--ease-out) both; }
+@keyframes tw-line { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: none; } }
+
+/* Page-hero / page-header titles: per-word masked rise (server-rendered, CSS only) */
+.word-rise { display: inline-block; animation: tw-char-rise .9s var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
+
+/* Scroll-driven reveals (Chrome/Edge/Safari 26+). Browsers without view timelines simply show content. */
+@supports (animation-timeline: view()) {
+  [data-reveal] { animation: tw-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  [data-stagger] > * { animation: tw-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+  [data-stagger] > *:nth-child(3n+2) { animation-range: entry 8% entry 88%; }
+  [data-stagger] > *:nth-child(3n+3) { animation-range: entry 16% entry 96%; }
+  @keyframes tw-reveal { from { opacity: 0; transform: translate3d(0, 28px, 0); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+  /* top-of-page scroll progress hairline */
+  .scroll-progress { display: block; animation: tw-progress linear both; animation-timeline: scroll(root block); }
+  @keyframes tw-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+.scroll-progress { display: none; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; transform-origin: 0 50%; pointer-events: none;
+  background: linear-gradient(90deg, rgb(var(--accent)), rgb(var(--accent-2))); }
+
+/* Staggered table rows: each row eases in when real data inserts it */
+.table-tw tbody tr { animation: tw-row-in .55s var(--ease-out) both; transition: background-color .2s ease; }
+.table-tw tbody tr:hover { background: rgb(var(--raised) / .55); }
+.table-tw tbody tr:nth-child(2) { animation-delay: 30ms; } .table-tw tbody tr:nth-child(3) { animation-delay: 60ms; }
+.table-tw tbody tr:nth-child(4) { animation-delay: 90ms; } .table-tw tbody tr:nth-child(5) { animation-delay: 120ms; }
+.table-tw tbody tr:nth-child(6) { animation-delay: 150ms; } .table-tw tbody tr:nth-child(7) { animation-delay: 180ms; }
+.table-tw tbody tr:nth-child(8) { animation-delay: 210ms; } .table-tw tbody tr:nth-child(9) { animation-delay: 240ms; }
+.table-tw tbody tr:nth-child(n+10) { animation-delay: 270ms; }
+@keyframes tw-row-in { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
+
+/* Live number ticker flash glow (FlashNumber) */
+.tick-num[data-flash="up"] { box-shadow: 0 0 0 3px rgb(var(--up) / .12); }
+.tick-num[data-flash="down"] { box-shadow: 0 0 0 3px rgb(var(--down) / .12); }
+.tick-num { transition: color .7s ease, background-color .7s ease, box-shadow .7s ease; }
+
+/* ---- Skeleton shimmer (real data loading) ---- */
+.skeleton { position: relative; overflow: hidden; background-color: rgb(var(--raised) / .85); }
+.skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(var(--fg) / .07), transparent); animation: tw-skeleton 1.5s ease-in-out infinite; }
+@keyframes tw-skeleton { to { transform: translateX(100%); } }
+
+/* ---- Surfaces: refined glass + cursor spotlight ---- */
+.glass { backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); }
+@layer components {
+.panel, .glass, [data-spotlight] {
+  background-image: radial-gradient(520px circle at var(--mx, -999px) var(--my, -999px), rgb(var(--accent) / .065), transparent 42%);
+}
+}
+.card-premium::before { /* border light that follows the cursor */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 1;
+  background: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), rgb(var(--accent) / .7), transparent 60%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+
+/* animated gradient border (conic, GPU composited) */
+@property --tw-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.border-flow::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 1;
+  background: conic-gradient(from var(--tw-angle), transparent 0deg, rgb(var(--accent) / .75) 60deg, transparent 120deg, transparent 200deg, rgb(var(--accent-2) / .6) 260deg, transparent 320deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: tw-spin 7s linear infinite;
+}
+.border-flow-hover::after { opacity: 0; transition: opacity .4s ease; animation-play-state: paused; }
+.border-flow-hover:hover::after, .border-flow-hover:focus-within::after { opacity: 1; animation-play-state: running; }
+@keyframes tw-spin { to { --tw-angle: 360deg; } }
+
+/* aurora background */
+.aurora > span { position: absolute; border-radius: 9999px; will-change: transform; opacity: .55; }
+.aurora-a { width: 60vmax; height: 60vmax; left: -15vmax; top: -30vmax; background: radial-gradient(closest-side, rgb(var(--accent) / .22), transparent); animation: tw-aurora-a 22s ease-in-out infinite alternate; }
+.aurora-b { width: 55vmax; height: 55vmax; right: -20vmax; top: -20vmax; background: radial-gradient(closest-side, rgb(var(--accent-2) / .2), transparent); animation: tw-aurora-b 26s ease-in-out infinite alternate; }
+.aurora-c { width: 45vmax; height: 45vmax; left: 25%; top: 10%; background: radial-gradient(closest-side, rgb(139 92 246 / .12), transparent); animation: tw-aurora-c 30s ease-in-out infinite alternate; }
+@keyframes tw-aurora-a { to { transform: translate3d(12vmax, 8vmax, 0) scale(1.15); } }
+@keyframes tw-aurora-b { to { transform: translate3d(-10vmax, 10vmax, 0) scale(.9); } }
+@keyframes tw-aurora-c { to { transform: translate3d(-8vmax, -6vmax, 0) scale(1.2); } }
+html:not(.dark) .aurora > span { opacity: .4; }
+
+/* 3D tilt (feature cards) and magnetic buttons — only for fine pointers */
+@media (hover: hover) and (pointer: fine) {
+  [data-tilt] { transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .6s var(--ease-out), translate .3s var(--ease-out), border-color .3s ease, box-shadow .3s ease, background-color .3s ease; transform-style: preserve-3d; }
+  [data-tilt]:hover { transition: transform .12s linear, translate .3s var(--ease-out), border-color .3s ease, box-shadow .3s ease, background-color .3s ease; }
+  [data-magnetic] { translate: var(--tx, 0) var(--ty, 0); }
+}
+
+/* ---- Buttons & controls: micro-interactions ---- */
+.btn { transition-property: color, background-color, border-color, box-shadow, transform, filter, opacity, translate, scale; transition-duration: .25s; transition-timing-function: var(--ease-out); }
+.btn:active:not(:disabled) { scale: .97; }
+.btn-primary { position: relative; overflow: hidden; isolation: isolate; }
+.btn-primary::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; transform: translateX(-120%) skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .35), transparent); transition: transform .7s var(--ease-out); }
+.btn-primary:hover::after, .btn-primary:focus-visible::after { transform: translateX(120%) skewX(-18deg); }
+.btn-primary:hover { box-shadow: 0 0 0 1px rgb(var(--accent) / .5), 0 12px 36px -10px rgb(var(--accent) / .6); }
+.tab-active { animation: tw-tab-pop .3s var(--ease-out); }
+@keyframes tw-tab-pop { from { background: rgb(var(--raised) / 0); box-shadow: inset 0 0 0 1px rgb(var(--line) / 0); } }
+[role="tab"], [role="radio"], [aria-pressed] { transition: color .2s ease, background-color .2s ease, box-shadow .2s ease, scale .2s var(--ease-out); }
+[role="tab"]:active, [role="radio"]:active, [aria-pressed]:active { scale: .96; }
+*:focus-visible { box-shadow: 0 0 0 4px rgb(var(--accent) / .2); transition: box-shadow .2s ease; }
+.icon-pop { display: inline-grid; animation: tw-icon-pop .45s var(--ease-spring); }
+@keyframes tw-icon-pop { from { transform: rotate(-90deg) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.toast-in { animation: tw-toast-in .5s var(--ease-spring) both; }
+@keyframes tw-toast-in { from { opacity: 0; transform: translate3d(0, 16px, 0) scale(.96); } to { opacity: 1; transform: none; } }
+
+.route-in { animation: tw-enter-up .45s var(--ease-out) backwards; }
+.tab-pill { animation: tw-pill-in .3s var(--ease-spring); }
+@keyframes tw-pill-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+.nav-bar { animation: tw-bar-in .35s var(--ease-spring); }
+@keyframes tw-bar-in { from { opacity: 0; height: 0; } }
+.drawer-in { animation: tw-drawer-in .38s var(--ease-out) both; }
+@keyframes tw-drawer-in { from { transform: translate3d(-100%, 0, 0); } to { transform: none; } }
+
+/* ---- Mobile / touch: heavy effects off (static aurora, no border spin, no shimmer loop, no blur) ---- */
+@media (max-width: 1023px), (hover: none) {
+  .aurora > span { animation: none; }
+  .card-premium::before { display: none; }
+  .border-flow::after { animation: none; }
+  .text-shimmer { animation: none; background-position: 0 0; }
+  .split-word.text-shimmer, .word-rise.text-shimmer { animation: tw-rise-lite .8s var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); background-position: 0 0; }
+  .split-word, .word-rise, .sh[data-in] .sh-word { animation-name: tw-rise-lite; }
+  /* hero: one animation per word instead of per character */
+  .split-char { animation: none; }
+  .split-word-wrap { animation: tw-enter-up .8s var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
+  .aurora > span { will-change: auto; }
+  .sh[data-in] .sh-word.text-shimmer { animation: tw-rise-lite .8s var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
+  .sh[data-in] .sh-fade { animation-name: tw-enter-up; }
+  .enter-blur { animation-name: tw-enter-up; }
+}
+@keyframes tw-rise-lite { from { transform: translate3d(0, 105%, 0); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---- Reduced motion: no movement, content always visible ---- */
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
   .marquee-track { animation: none !important; transform: none !important; }
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .sh .sh-word, .sh .sh-fade, .sh .sh-line, .route-in, .tab-pill, .nav-bar, [data-reveal], [data-stagger] > *, .split-char, .split-word-wrap, .split-word, .word-rise, .split-word.text-shimmer, .word-rise.text-shimmer, .enter-up, .enter-blur, .enter-rise, .table-tw tbody tr { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; }
+  .aurora > span, .border-flow::after, .skeleton::after, .text-shimmer { animation: none !important; }
+  [data-tilt], [data-magnetic] { transform: none !important; translate: none !important; }
+  .scroll-progress { display: none !important; }
 }

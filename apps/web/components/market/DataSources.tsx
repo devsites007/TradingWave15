@@ -74,7 +74,7 @@ export function DataSourcesStatus() {
   return (
     <div className="space-y-10">
       {/* pipeline summary */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-4" data-stagger>
         <div className="card-premium p-5 md:col-span-2">
           <div className="label">Data pipeline</div>
           {doc ? (

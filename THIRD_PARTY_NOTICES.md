@@ -8,3 +8,5 @@
   Commission, linked to the originals. Keyed vendors (EODHD, Twelve Data, Finnhub, Financial Modeling Prep, Angel One
   SmartAPI) are used only under the operator's own agreements.
 - **NIFTY 50 constituent list** — NSE Indices Ltd (niftyindices.com), reference data as of 2026-12-11.
+- **Lenis** (smooth wheel scrolling on marketing pages) — Copyright © darkroom.engineering. MIT License. https://github.com/darkroomengineering/lenis
+- **Motion / framer-motion** (UI animation) — Copyright © Motion Division Ltd. MIT License. https://github.com/motiondivision/motion

@@ -10,7 +10,7 @@ export default function Page() {
       <PageHero eyebrow="Transparency" title="Data sources & status." sub="Where every number on TradingWave comes from, what happens when a source fails, how fresh it is right now — and what we cannot show for free." />
       <Block title="Live health"><DataSourcesStatus /></Block>
       <Block title="What the labels mean">
-        <div className="grid gap-3 text-sm text-muted md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 text-sm text-muted md:grid-cols-2 lg:grid-cols-3" data-stagger>
           {[["LIVE", "Streamed tick by tick from the named exchange (crypto only)."], ["DELAYED", "Real exchange data published with a delay by the source (typically ~15 minutes for NSE/BSE and global indices), refreshed every 5–10 minutes in session."],
             ["MARKET CLOSED", "The exchange is closed (after hours, weekend or holiday); the last real value is shown."], ["STALE", "Every source in the chain failed on the last refresh, or the value is more than 45 minutes old while the market is open. The last real value is kept."],
             ["DAILY REFERENCE", "Official once-a-day rate (ECB via Frankfurter) used only when the delayed FX snapshot is unreachable."], ["OFFLINE", "No source answered and there is no earlier value. Nothing is shown."]].map(([k, v]) => (

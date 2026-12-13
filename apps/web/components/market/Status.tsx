@@ -46,24 +46,52 @@ export function SourceLine({ source, url, asOf, status, extra, className, exchan
   );
 }
 
-/** Animated price: flashes green/red on change. Only this span re-renders on a tick. */
+/** Re-renders `text` with `n` in place of its number, keeping its decimals and en-IN grouping. */
+function reformat(text: string, n: number) {
+  const m = text.match(/-?\d[\d,]*(\.\d+)?/);
+  if (!m || m.index === undefined) return text;
+  const dec = m[1] ? m[1].length - 1 : 0;
+  const body = new Intl.NumberFormat("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: m[0].includes(",") || Math.abs(n) >= 1000 }).format(n);
+  return text.slice(0, m.index) + body + text.slice(m.index + m[0].length);
+}
+
+/** Live price ticker. When the feed delivers a new real value, the number glides from the previous real
+    value to the new one (~0.55 s, ease-out) and the cell flashes green/red. No value is ever invented:
+    the first render shows the feed value as-is, and reduced-motion users get an instant swap. */
 export const FlashNumber = memo(function FlashNumber({ value, text, className }: { value: number | null; text: string; className?: string }) {
   const prev = useRef<number | null>(value);
+  const span = useRef<HTMLSpanElement>(null);
   const [flash, setFlash] = useState<"up" | "down" | null>(null);
+  const latest = useRef(text);
+  latest.current = text;
   useEffect(() => {
-    if (value !== null && prev.current !== null && value !== prev.current) {
-      setFlash(value > prev.current ? "up" : "down");
-      const t = setTimeout(() => setFlash(null), 700);
-      prev.current = value;
-      return () => clearTimeout(t);
-    }
+    const from = prev.current;
     prev.current = value;
+    if (value === null || from === null || value === from) return;
+    setFlash(value > from ? "up" : "down");
+    const t = setTimeout(() => setFlash(null), 900);
+    const node = span.current?.firstChild;
+    const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0;
+    if (node && node.nodeType === 3 && !reduce && Number.isFinite(from) && Math.abs(value - from) / Math.max(Math.abs(from), 1e-9) < 0.25) {
+      const t0 = performance.now(), D = 550;
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+        node.nodeValue = k < 1 ? reformat(latest.current, from + (value - from) * e) : latest.current;
+        if (k < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }
+    return () => { clearTimeout(t); if (raf) { cancelAnimationFrame(raf); if (node) node.nodeValue = latest.current; } };
   }, [value]);
-  return <span className={cn("num rounded-[4px] transition-colors duration-700", flash === "up" && "bg-up/20 text-up", flash === "down" && "bg-down/20 text-down", className)}>{text}</span>;
+  return (
+    <span ref={span} data-flash={flash ?? undefined}
+      className={cn("num tick-num rounded-[4px] transition-colors duration-700", flash === "up" && "bg-up/15 text-up", flash === "down" && "bg-down/15 text-down", className)}>{text}</span>
+  );
 });
 
 export function Skeleton({ className }: { className?: string }) {
-  return <span aria-hidden className={cn("relative block overflow-hidden rounded-md bg-raised/80", className)}><span className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" /></span>;
+  return <span aria-hidden className={cn("skeleton block rounded-md", className)} />;
 }
 
 export function AwaitingFeed({ title = "Data unavailable", children, className }: { title?: string; children?: React.ReactNode; className?: string }) {
