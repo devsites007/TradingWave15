@@ -44,7 +44,7 @@ class PlanDef:
 
 PLANS: tuple[PlanDef, ...] = (
     PlanDef(
-        "free", "Free", 0, "Learn the workflow and test ideas on synthetic data",
+        "free", "Free", 0, "Learn the workflow and test ideas on real delayed market data",
         {"INR": {"month": 0, "year": 0}, "USD": {"month": 0, "year": 0}},
         {"strategies": 5, "backtests_per_day": 10, "paper_deployments": 1, "ai_requests_per_day": 30,
          "broker_accounts": 1},

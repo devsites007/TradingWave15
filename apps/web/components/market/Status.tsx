@@ -2,6 +2,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { Loader2, PlugZap, RefreshCw, WifiOff } from "lucide-react";
 import { cn } from "@/lib/format";
+import { useMounted } from "@/lib/use-mounted";
 import { ago, retryConnection, useConnection, type FeedStatus } from "@/lib/market";
 
 const STYLE: Record<FeedStatus, { label: string; cls: string; dot: string; title: string }> = {
@@ -29,6 +30,7 @@ export const StatusBadge = memo(function StatusBadge({ status, className, compac
 /** "Source · updated 12s ago" line. Re-renders itself every 5 s only. */
 export function SourceLine({ source, url, asOf, status, extra, className, exchange, id }: { source: string | null; url?: string | null; asOf: number | null; status: FeedStatus; extra?: React.ReactNode; className?: string; exchange?: string | null; id?: string | null }) {
   const [, tick] = useState(0);
+  const mounted = useMounted();
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 5000); return () => clearInterval(t); }, []);
   return (
     <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-subtle", className)}>
@@ -37,7 +39,7 @@ export function SourceLine({ source, url, asOf, status, extra, className, exchan
         <span>Source: {url ? <a href={url} target="_blank" rel="noopener noreferrer" className="underline decoration-line underline-offset-2 hover:text-fg">{source}</a> : source}</span>
       ) : status === "awaiting_feed" ? <span>No free source for this value</span> : null}
       {exchange ? <span>· Exchange: {exchange}</span> : null}
-      {asOf ? <span className="num" title={new Date(asOf * 1000).toISOString()}>· updated {ago(asOf)}</span> : null}
+      {asOf && mounted ? <span className="num" title={new Date(asOf * 1000).toISOString()}>· updated {ago(asOf)}</span> : null}
       {id ? <span className="num">· {id}</span> : null}
       {extra}
     </div>

@@ -7,9 +7,10 @@ export function useSessions() {
   return useMarketFetch<{ server_time: number; exchanges: SessionRow[] }>("/market/sessions", 60000);
 }
 
-function useNow(ms = 30000) {
-  const [n, setN] = useState(() => Date.now());
-  useEffect(() => { const t = setInterval(() => setN(Date.now()), ms); return () => clearInterval(t); }, [ms]);
+/** Current time, or null until mounted (the static HTML must not contain a clock reading). */
+function useNow(ms = 30000): number | null {
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => { setN(Date.now()); const t = setInterval(() => setN(Date.now()), ms); return () => clearInterval(t); }, [ms]);
   return n;
 }
 
@@ -17,7 +18,7 @@ const DOT: Record<string, string> = { open: "bg-up animate-pulse-dot", pre_open:
 
 export const SessionChip = memo(function SessionChip({ s, showTime = true }: { s: SessionRow; showTime?: boolean }) {
   const now = useNow();
-  const local = new Date(now).toLocaleTimeString("en-IN", { timeZone: s.tz, hour: "2-digit", minute: "2-digit", hour12: false });
+  const local = now === null ? "" : new Date(now).toLocaleTimeString("en-IN", { timeZone: s.tz, hour: "2-digit", minute: "2-digit", hour12: false });
   const next = s.next_change ? new Date(s.next_change * 1000).toLocaleString("en-IN", { timeZone: s.tz, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }) : null;
   const tip = [`${s.name}`, `Hours (${s.tz}): ${s.hours}`, s.holiday ? `Holiday: ${s.holiday}` : null, next ? `${s.state === "open" ? "Closes" : "Opens"} ${next} local` : null,
     s.holidays_verified ? null : "Holiday calendar not loaded for this date: status uses regular hours only", s.notes].filter(Boolean).join("\n");
@@ -26,7 +27,7 @@ export const SessionChip = memo(function SessionChip({ s, showTime = true }: { s
       <span className={cn("h-1.5 w-1.5 rounded-full", DOT[s.state] ?? "bg-subtle")} aria-hidden />
       <span className="font-semibold text-fg">{s.id}</span>
       <span>{STATE_LABEL[s.state] ?? s.state}</span>
-      {showTime && s.mode === "regular" && <span className="num text-subtle">{local}</span>}
+      {showTime && s.mode === "regular" && local && <span className="num text-subtle">{local}</span>}
       {!s.holidays_verified && s.mode === "regular" && <span className="text-warn" aria-label="holiday calendar not verified">*</span>}
     </span>
   );
@@ -50,7 +51,7 @@ export function SessionsBoard({ regions }: { regions?: string[] }) {
               </div>
               <div className="shrink-0 text-right">
                 <div className={cn("text-xs font-semibold", s.state === "open" ? "text-up" : s.state === "holiday" ? "text-down" : "text-muted")}>{STATE_LABEL[s.state] ?? s.state}{!s.holidays_verified && s.mode === "regular" ? "*" : ""}</div>
-                <div className="num text-[10px] text-subtle">{s.mode === "regular" ? new Date(now).toLocaleTimeString("en-IN", { timeZone: s.tz, hour: "2-digit", minute: "2-digit", hour12: false }) : "—"}{next ? ` · ${s.state === "open" ? "closes" : "opens"} ${next} IST` : ""}</div>
+                <div className="num text-[10px] text-subtle">{s.mode === "regular" && now !== null ? new Date(now).toLocaleTimeString("en-IN", { timeZone: s.tz, hour: "2-digit", minute: "2-digit", hour12: false }) : "—"}{next ? ` · ${s.state === "open" ? "closes" : "opens"} ${next} IST` : ""}</div>
               </div>
             </li>
           );

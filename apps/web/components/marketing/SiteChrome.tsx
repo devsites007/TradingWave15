@@ -152,7 +152,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line/60">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-5 py-6 text-xs leading-relaxed text-subtle md:flex-row md:justify-between md:px-8">
-          <p>© {new Date().getFullYear()} TradingWave. All rights reserved. Market data is shown with its source, status and time; it is not an offer or advice. Trading in securities and derivatives involves risk of loss.</p>
+          <p suppressHydrationWarning>© {new Date().getFullYear()} TradingWave. All rights reserved. Market data is shown with its source, status and time; it is not an offer or advice. Trading in securities and derivatives involves risk of loss.</p>
           <p className="shrink-0">Live trading is subject to eligibility, regulatory and broker approval.</p>
         </div>
       </div>

@@ -21,8 +21,8 @@ export function noteHealth(id: string, label: string, ok: boolean, ms: number | 
   health.set(id, { ...h }); hv++; hl.forEach((l) => l());
 }
 export function useSourceHealth(): SourceHealth[] {
-  useSyncExternalStore((l) => { hl.add(l); return () => { hl.delete(l); }; }, () => hv, () => 0);
-  return [...health.values()];
+  const v = useSyncExternalStore((l) => { hl.add(l); return () => { hl.delete(l); }; }, () => hv, () => -1);
+  return v === -1 ? [] : [...health.values()];   // -1 = server/hydration snapshot: render no rows
 }
 
 const cache = new Map<string, { at: number; data: unknown }>();

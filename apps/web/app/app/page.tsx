@@ -1,4 +1,5 @@
 "use client";
+import { useMounted } from "@/lib/use-mounted";
 import Link from "next/link";
 import { ArrowRight, FlaskConical, Plus, Sparkles, Wallet, Workflow } from "lucide-react";
 import { api, type Backtest, type PaperAccount, type PaperPnl } from "@/lib/api";
@@ -23,7 +24,8 @@ export default function Dashboard() {
   const totalPaper = (paper.data ?? []).reduce((s, [, p]) => s + (p ? (p.total ?? (p.realized ?? 0) + (p.unrealized ?? 0)) : 0), 0);
   const capital = (paper.data ?? []).reduce((s, [a]) => s + (a.virtual_capital ?? 0), 0);
   const stratName = (id?: string) => strategies.data?.find((s) => s.id === id)?.name ?? "Strategy";
-  const greeting = (() => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; })();
+  const mounted = useMounted();
+  const greeting = !mounted ? "Welcome back" : (() => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; })();
 
   return (
     <>

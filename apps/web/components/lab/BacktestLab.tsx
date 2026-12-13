@@ -105,7 +105,7 @@ export function BacktestLab({ strategies }: { strategies?: { id: string; name: s
             <div className="max-w-md">
               <Database className="mx-auto text-accent" />
               <h3 className="mt-3 text-lg font-semibold">Backtest on real market history</h3>
-              <p className="mt-2 text-sm text-muted">Daily bars cover the last year, weekly bars five years, and intraday bars the last five sessions — fetched from Yahoo Finance with CNBC and Stooq as fallbacks. No synthetic data is ever used.</p>
+              <p className="mt-2 text-sm text-muted">Daily bars cover the last year, weekly bars five years, and intraday bars the last five sessions — fetched from Yahoo Finance with CNBC and Stooq as fallbacks. Every bar is a real exchange print from the named source.</p>
             </div>
           </div>
         )}

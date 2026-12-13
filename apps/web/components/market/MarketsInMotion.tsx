@@ -9,6 +9,7 @@ import {
   fmtChange, fmtPct, fmtPrice, fmtVolume, provenance, STATE_LABEL, useLiveBars, useMarketFetch, useMarketSubscription, useQuote,
   type BarsResponse, type CatalogItem,
 } from "@/lib/market";
+import { useMounted } from "@/lib/use-mounted";
 import { AwaitingFeed, ConnectionNotice, FlashNumber, Skeleton, SourceLine, StatusBadge } from "./Status";
 import type { ChartHandle, Hover, Overlay } from "./PriceChart";
 import { SPEC } from "./PriceChart";
@@ -138,7 +139,9 @@ export function MarketsInMotion({ defaultId, height = 460, className }: { defaul
   const toggleOverlay = (k: Overlay) => setOverlays((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const pick = useCallback((x: string) => { setId(x); setReason(null); setMenu(null); setQuery(""); setHover(null); }, []);
 
-  const tz = data?.market?.tz && data.market.tz !== "UTC" ? data.market.tz : Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const mounted = useMounted();
+  // browser zone only after mount: the static HTML is built in UTC, so reading it during render breaks hydration
+  const tz = data?.market?.tz && data.market.tz !== "UTC" ? data.market.tz : mounted ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC";
   const chartH = full ? (typeof window !== "undefined" ? window.innerHeight - 220 : 700) : height;
   const filtered = instruments.filter((i) => !query || `${i.name} ${i.short} ${i.id}`.toLowerCase().includes(query.toLowerCase()));
   const dec = data?.decimals ?? current?.decimals ?? 2;
@@ -254,7 +257,7 @@ export function MarketsInMotion({ defaultId, height = 460, className }: { defaul
       <div className="relative flex flex-wrap items-center justify-between gap-3 border-t border-line/60 px-4 py-2.5 md:px-5">
         <SourceLine status={data?.status ?? "connecting"} source={data?.source ?? null} url={data?.source_url} asOf={data?.as_of ?? null}
           exchange={data?.venue ?? current?.exchange_name ?? null} id={sid}
-          extra={<span className="text-subtle">· times in {tz.replace(/_/g, " ")}{data?.market?.name ? ` · ${data.market.name}` : ""}</span>} />
+          extra={mounted && <span className="text-subtle">· times in {tz.replace(/_/g, " ")}{data?.market?.name ? ` · ${data.market.name}` : ""}</span>} />
         <span className="text-[10px] text-subtle">Charting: <a className="underline underline-offset-2 hover:text-fg" href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™</a> · indicators computed by TradingWave from the source bars</span>
       </div>
       {wl.list.length > 0 && (

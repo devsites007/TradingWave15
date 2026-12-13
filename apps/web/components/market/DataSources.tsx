@@ -52,7 +52,8 @@ export function DataSourcesStatus() {
     setProbing(true);
     const t = async (id: string, label: string, url: string, init?: RequestInit) => {
       const t0 = performance.now();
-      try { const r = await fetch(url, { ...init, cache: "no-store" }); if (!r.ok) throw new Error(`HTTP ${r.status}`); noteHealth(id, label, true, Math.round(performance.now() - t0)); }
+      // no-cors probes resolve with an opaque response when the host answers (the API does not list this origin for CORS, so a normal fetch would be blocked and logged)
+      try { const r = await fetch(url, { ...init, cache: "no-store" }); if (r.type !== "opaque" && !r.ok) throw new Error(`HTTP ${r.status}`); noteHealth(id, label, true, Math.round(performance.now() - t0)); }
       catch (e) { noteHealth(id, label, false, null, e instanceof Error ? e.message : String(e)); }
     };
     await Promise.all([
@@ -60,7 +61,7 @@ export function DataSourcesStatus() {
       t("crypto:coinbase-rest", "Coinbase Exchange REST", "https://api.exchange.coinbase.com/products/BTC-USD/ticker"),
       t("fx:frankfurter", "Frankfurter (ECB)", "https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR"),
       t("fx:er-api", "open.er-api.com", "https://open.er-api.com/v6/latest/USD"),
-      t("api:render", "TradingWave API (Render, optional)", `${API_URL}/health`),
+      t("api:render", "TradingWave API (Render, optional)", `${API_URL}/health`, { mode: "no-cors" }),
       probeLlm(),
     ]);
     setProbing(false);

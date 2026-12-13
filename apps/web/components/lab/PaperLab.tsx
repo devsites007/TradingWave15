@@ -10,8 +10,25 @@ import { StatusBadge } from "@/components/market/Status";
 
 const KEY = "tw.paperlab.v1";
 const START = 1000000;
-interface Pos { id: string; qty: number; avg: number }
-interface Ord { n: number; t: number; id: string; side: "buy" | "sell"; qty: number; type: "market" | "limit"; limit: number | null; status: "filled" | "open" | "rejected" | "cancelled"; price: number | null; charges: number; note: string; source: string | null; quoteAsOf: number | null }
+interface Pos { id: string; qty: number; avg: number; avgInr?: number }   // avg in the instrument's currency; avgInr = average cost per unit in ₹ at the fill-time FX rate
+
+/** FX quotes needed to value each quote currency in rupees (all real, from the same delayed feed). */
+const FX_IDS = ["USDINR", "EURINR", "GBPINR", "USDJPY", "USDCHF", "USDCAD"];
+function inrPerUnit(cur: string | undefined, fx: Map<string, QuoteItem | undefined>): number | null {
+  const p = (k: string) => { const v = fx.get(k)?.price; return v !== null && v !== undefined && v > 0 ? v : null; };
+  const usd = p("USDINR");
+  switch (cur) {
+    case undefined: case "INR": return 1;
+    case "USD": return usd;
+    case "EUR": return p("EURINR");
+    case "GBP": return p("GBPINR");
+    case "JPY": { const j = p("USDJPY"); return usd && j ? usd / j : null; }
+    case "CHF": { const c = p("USDCHF"); return usd && c ? usd / c : null; }
+    case "CAD": { const c = p("USDCAD"); return usd && c ? usd / c : null; }
+    default: return null;   // no free live cross for this currency
+  }
+}
+interface Ord { n: number; t: number; id: string; side: "buy" | "sell"; qty: number; type: "market" | "limit"; limit: number | null; status: "filled" | "open" | "rejected" | "cancelled"; price: number | null; charges: number; note: string; source: string | null; quoteAsOf: number | null; fx?: number | null }
 interface Acct { cash: number; positions: Pos[]; orders: Ord[]; realised: number; created: number }
 const fresh = (): Acct => ({ cash: START, positions: [], orders: [], realised: 0, created: Date.now() });
 function load(): Acct { try { const a = JSON.parse(localStorage.getItem(KEY) || "null"); return a?.positions ? a : fresh(); } catch { return fresh(); } }
@@ -29,14 +46,18 @@ export function PaperLab() {
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => { setAcct(load()); mget<{ instruments: CatalogItem[] }>("/market/catalog").then((c) => setCat(c.instruments.filter((i) => i.feed))).catch(() => {}); }, []);
   const save = useCallback((a: Acct) => { setAcct(a); try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { /* ignore */ } }, []);
-  const ids = useMemo(() => [...new Set([id, ...(acct?.positions.map((p) => p.id) ?? []), ...(acct?.orders.filter((o) => o.status === "open").map((o) => o.id) ?? [])])], [id, acct]);
+  const ids = useMemo(() => [...new Set([id, ...FX_IDS, ...(acct?.positions.map((p) => p.id) ?? []), ...(acct?.orders.filter((o) => o.status === "open").map((o) => o.id) ?? [])])], [id, acct]);
   useMarketSubscription(ids);
   const qs = useQuotes(ids);
   const qmap = useMemo(() => new Map(ids.map((x, i) => [x, qs[i]])), [ids, qs]);
   const q = qmap.get(id);
   const inst = cat.find((c) => c.id === id);
+  const curOf = useCallback((x: string) => cat.find((c) => c.id === x)?.currency, [cat]);
+  const fxOf = useCallback((x: string) => inrPerUnit(curOf(x), qmap), [curOf, qmap]);
 
-  const exec = useCallback((a: Acct, o: Ord, quote: QuoteItem, px: number): Acct => {
+  const exec = useCallback((a: Acct, o: Ord, quote: QuoteItem, px: number, fx: number): Acct => {
+    // cash, P&L and charges are booked in ₹: native price × live FX rate at fill time
+    const pxi = px * fx;
     const ch = (quote.exchange === "NSE" || quote.exchange === "BSE") ? charges(model, o.side, o.qty, px) : 0;
     const pos = a.positions.find((p) => p.id === o.id);
     let realised = a.realised, cash = a.cash;
@@ -45,12 +66,14 @@ export function PaperLab() {
     const cur = pos?.qty ?? 0, nq = cur + signed;
     if (cur !== 0 && Math.sign(cur) !== Math.sign(signed)) {
       const closed = Math.min(Math.abs(cur), Math.abs(signed));
-      realised += (px - pos!.avg) * closed * Math.sign(cur);
+      realised += (pxi - (pos!.avgInr ?? pos!.avg)) * closed * Math.sign(cur);
     }
-    cash += -signed * px - ch;
-    const avg = nq === 0 ? 0 : Math.sign(nq) === Math.sign(cur) && Math.abs(nq) > Math.abs(cur) ? ((pos?.avg ?? 0) * Math.abs(cur) + px * Math.abs(signed)) / Math.abs(nq) : Math.sign(nq) !== Math.sign(cur) ? px : pos!.avg;
-    if (nq !== 0) positions = [...positions, { id: o.id, qty: nq, avg }];
-    return { ...a, cash, realised: realised - ch, positions, orders: a.orders.map((x) => (x.n === o.n ? { ...x, status: "filled", price: px, charges: ch, source: quote.source, quoteAsOf: quote.as_of } : x)) };
+    cash += -signed * pxi - ch;
+    const grow = Math.sign(nq) === Math.sign(cur) && Math.abs(nq) > Math.abs(cur);
+    const avg = nq === 0 ? 0 : grow ? ((pos?.avg ?? 0) * Math.abs(cur) + px * Math.abs(signed)) / Math.abs(nq) : Math.sign(nq) !== Math.sign(cur) ? px : pos!.avg;
+    const avgInr = nq === 0 ? 0 : grow ? (((pos?.avgInr ?? pos?.avg) ?? 0) * Math.abs(cur) + pxi * Math.abs(signed)) / Math.abs(nq) : Math.sign(nq) !== Math.sign(cur) ? pxi : (pos!.avgInr ?? pos!.avg);
+    if (nq !== 0) positions = [...positions, { id: o.id, qty: nq, avg, avgInr }];
+    return { ...a, cash, realised: realised - ch, positions, orders: a.orders.map((x) => (x.n === o.n ? { ...x, status: "filled", price: px, fx, charges: ch, source: quote.source, quoteAsOf: quote.as_of } : x)) };
   }, [model]);
 
   // open limit orders: fill when a fresh quote crosses the limit during the session
@@ -60,15 +83,17 @@ export function PaperLab() {
     for (const o of acct.orders.filter((x) => x.status === "open")) {
       const qq = qmap.get(o.id);
       if (!qq || qq.price === null || qq.status === "stale" || sessionStatus(qq.exchange).state !== "open" || (qq.as_of ?? 0) * 1000 < o.t) continue;
-      if ((o.side === "buy" && qq.price <= (o.limit ?? 0)) || (o.side === "sell" && qq.price >= (o.limit ?? Infinity))) { a = exec(a, o, qq, o.limit!); changed = true; }
+      if ((o.side === "buy" && qq.price <= (o.limit ?? 0)) || (o.side === "sell" && qq.price >= (o.limit ?? Infinity))) { const f = fxOf(o.id); if (f) { a = exec(a, o, qq, o.limit!, f); changed = true; } }
     }
     if (changed) save(a);
-  }, [qmap, acct, exec, save]);
+  }, [qmap, acct, exec, save, fxOf]);
 
   if (!acct) return null;
-  const mtm = acct.positions.reduce((s, p) => { const x = qmap.get(p.id); return s + p.qty * (x?.price ?? p.avg); }, 0);
+  // value of a position in ₹ at the latest price and FX rate (falls back to cost when either is missing)
+  const ltpInr = (p: Pos) => { const x = qmap.get(p.id), f = fxOf(p.id); return x?.price !== null && x?.price !== undefined && f ? x.price * f : null; };
+  const mtm = acct.positions.reduce((s, p) => s + p.qty * (ltpInr(p) ?? p.avgInr ?? p.avg), 0);
   const equity = acct.cash + mtm;
-  const unreal = acct.positions.reduce((s, p) => { const x = qmap.get(p.id); return s + (x?.price !== null && x?.price !== undefined ? (x.price - p.avg) * p.qty : 0); }, 0);
+  const unreal = acct.positions.reduce((s, p) => { const v = ltpInr(p); return s + (v !== null ? (v - (p.avgInr ?? p.avg)) * p.qty : 0); }, 0);
   const open = q ? sessionStatus(q.exchange).state === "open" : false;
 
   const place = () => {
@@ -79,13 +104,15 @@ export function PaperLab() {
     const o: Ord = { n, t: Date.now(), id, side, qty, type, limit: type === "limit" ? limit : null, status: "open", price: null, charges: 0, note: "", source: null, quoteAsOf: null };
     const pos = acct.positions.find((p) => p.id === id);
     if (side === "sell" && model === "india_equity_delivery" && (pos?.qty ?? 0) < qty) { save({ ...acct, orders: [{ ...o, status: "rejected", note: "No short selling in delivery: you can only sell shares you hold." }, ...acct.orders] }); return; }
-    if (side === "buy" && q.price * qty > acct.cash) { save({ ...acct, orders: [{ ...o, status: "rejected", note: "Insufficient virtual cash." }, ...acct.orders] }); return; }
+    const fx = fxOf(id);
+    if (!fx) { setMsg(`No live ${inst?.currency ?? ""}→INR rate is available to value this instrument in rupees, so it cannot be paper-traded right now.`); return; }
+    if (side === "buy" && q.price * fx * qty > acct.cash) { save({ ...acct, orders: [{ ...o, status: "rejected", note: "Insufficient virtual cash." }, ...acct.orders] }); return; }
     if (type === "limit") { save({ ...acct, orders: [{ ...o, note: "Waiting for the delayed price to cross the limit during market hours." }, ...acct.orders] }); setMsg("Limit order placed."); return; }
     if (!open) { save({ ...acct, orders: [{ ...o, status: "rejected", note: `Market closed (${sessionStatus(q.exchange).name}). Market orders fill only during the session.` }, ...acct.orders] }); return; }
     if (q.status === "stale") { save({ ...acct, orders: [{ ...o, status: "rejected", note: "Latest price is stale; order not filled." }, ...acct.orders] }); return; }
     const px = q.price * (1 + (side === "buy" ? 1 : -1) * 0.0005);
-    save(exec({ ...acct, orders: [o, ...acct.orders] }, o, q, px));
-    setMsg(`Filled ${side} ${qty} ${q.short} at ${fmtPrice(px, q.decimals)} (delayed price + 5 bps slippage).`);
+    save(exec({ ...acct, orders: [o, ...acct.orders] }, o, q, px, fx));
+    setMsg(`Filled ${side} ${qty} ${q.short} at ${fmtPrice(px, q.decimals)}${inst?.currency && inst.currency !== "INR" ? ` ${inst.currency} (= ${inr(px * fx)} at ${fx.toFixed(fx < 10 ? 4 : 2)} ₹/${inst.currency})` : ""} (delayed price + 5 bps slippage).`);
   };
 
   return (
@@ -113,6 +140,7 @@ export function PaperLab() {
               <span className="num font-medium">{q?.price !== undefined && q?.price !== null ? fmtPrice(q.price, q.decimals) : "—"} <span className="text-xs text-subtle">{inst?.currency}</span></span>
               {q && <StatusBadge status={q.status} />}
             </div>
+            {inst?.currency && inst.currency !== "INR" && <p className="-mt-2 text-[11px] text-subtle">{fxOf(id) ? `Booked in ₹ at the live ${inst.currency}/INR rate ${fxOf(id)!.toFixed(fxOf(id)! < 10 ? 4 : 2)}` : `No live ${inst.currency}/INR rate: this instrument cannot be valued in ₹ right now`}</p>}
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Side">
               {(["buy", "sell"] as const).map((s) => <button key={s} role="radio" aria-checked={side === s} onClick={() => setSide(s)} className={cn("h-10 rounded-lg border text-sm font-semibold capitalize", side === s ? (s === "buy" ? "border-up/60 bg-up/15 text-up" : "border-down/60 bg-down/15 text-down") : "border-line text-muted")}>{s}</button>)}
             </div>
@@ -132,7 +160,7 @@ export function PaperLab() {
             {acct.positions.length ? (
               <div className="overflow-x-auto"><table className="table-tw">
                 <thead><tr><th>Instrument</th><th className="text-right">Qty</th><th className="text-right">Avg</th><th className="text-right">LTP</th><th className="text-right">P&amp;L</th><th></th></tr></thead>
-                <tbody>{acct.positions.map((p) => { const x = qmap.get(p.id); const pnl = x?.price != null ? (x.price - p.avg) * p.qty : null; return (
+                <tbody>{acct.positions.map((p) => { const x = qmap.get(p.id); const v = ltpInr(p); const pnl = v !== null ? (v - (p.avgInr ?? p.avg)) * p.qty : null; return (
                   <tr key={p.id}><td className="font-medium">{x?.short ?? p.id}</td><td className="num text-right">{p.qty}</td><td className="num text-right">{num(p.avg)}</td><td className="num text-right">{fmtPrice(x?.price, x?.decimals)}</td>
                     <td className={cn("num text-right", (pnl ?? 0) >= 0 ? "text-up" : "text-down")}>{pnl === null ? "—" : inr(pnl)}</td><td>{x && <StatusBadge status={x.status} compact />}</td></tr>
                 ); })}</tbody>
