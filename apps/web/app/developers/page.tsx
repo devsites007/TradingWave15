@@ -21,7 +21,11 @@ export default function Page() {
       <PageHero eyebrow="Developers" title="Developer documentation." sub="Market data is published as plain JSON files by a scheduled GitHub Actions pipeline — no key, no sign-up. The platform API (strategies, broker linking, billing) uses bearer tokens and is described by its OpenAPI reference." >
         <a href={`${API_URL}/docs`} className="btn-primary h-11 px-5" target="_blank" rel="noopener noreferrer">Open the platform API reference</a>
       </PageHero>
-      <Block title="Market data files (public)" sub={`Read them from GitHub (${RAW}/…) or the jsDelivr mirror (${CDN}/…). Every value carries its provider, fetch time, market time and status.`}>
+      <Block title="Market data files (public)" sub="Read them from GitHub or the jsDelivr mirror. Every value carries its provider, fetch time, market time and status.">
+        <ul className="mb-4 space-y-1 text-xs text-muted">
+          <li>GitHub: <code className="num break-all text-fg">{RAW}/</code></li>
+          <li>jsDelivr: <code className="num break-all text-fg">{CDN}/</code></li>
+        </ul>
         <div className="card-premium overflow-x-auto p-2">
           <table className="table-tw"><thead><tr><th>File</th><th>Contents</th></tr></thead>
             <tbody>{FILES.map(([f, d]) => <tr key={f}><td className="num whitespace-normal text-xs"><a className="text-accent hover:underline" href={`${RAW}/${f}`} target="_blank" rel="noopener noreferrer">{f}</a></td><td className="whitespace-normal text-muted">{d}</td></tr>)}</tbody></table>
