@@ -3,9 +3,16 @@ import type { Currency, Feature, Interval, PlanInfo } from "./api";
 
 /** Published plan catalogue (prices in minor units, excluding GST). Kept identical to the API by a backend test. */
 export const PLANS = catalogue.plans as PlanInfo[];
-export const FEATURE_LABELS = catalogue.features as Record<Feature, string>;
+/* Server-side backtests and paper deployments are not offered on the site (the browser labs run on real data and are unlimited),
+   and WaveAI chat runs on free models, so only the limits that gate features people actually use here are shown. */
+export const FEATURE_LABELS = { ...(catalogue.features as Record<Feature, string>), ai_requests_per_day: "AI strategy drafts per day" } as Record<Feature, string>;
 export const GST_RATE = catalogue.gst_rate_pct / 100;
-export const FEATURE_ORDER: Feature[] = ["strategies", "backtests_per_day", "paper_deployments", "ai_requests_per_day", "broker_accounts"];
+export const FEATURE_ORDER: Feature[] = ["strategies", "ai_requests_per_day", "broker_accounts"];
+
+/** Online checkout is shown only when the deployment is built with NEXT_PUBLIC_ONLINE_CHECKOUT=1 (i.e. the API has real Razorpay keys).
+    Until then paid plans are arranged with the billing team and no checkout is offered. */
+export const ONLINE_CHECKOUT = process.env.NEXT_PUBLIC_ONLINE_CHECKOUT === "1";
+export const BILLING_MAILTO = (plan: string) => `mailto:billing@tradingwave.in?subject=${encodeURIComponent(`TradingWave ${plan} plan`)}`;
 
 export const planName = (code: string | null | undefined) => PLANS.find((p) => p.code === code)?.name ?? code ?? "—";
 

@@ -25,7 +25,7 @@ export default function Page() {
       </Block>
       <Block eyebrow="Where we are" title="Status, plainly">
         <div className="grid gap-4 md:grid-cols-3 text-sm text-muted">
-          <div className="card-premium p-5"><strong className="text-fg">Available now</strong><p className="mt-2">Market portal with delayed Indian and global data and live crypto, browser backtesting and paper trading on real prices, WaveAI on free models, strategy builders, read-only Angel One linking, plans &amp; billing.</p></div>
+          <div className="card-premium p-5"><strong className="text-fg">Available now</strong><p className="mt-2">Market portal with delayed Indian and global data and live crypto, browser backtesting and paper trading on real prices, WaveAI on free models, strategy builders, read-only Angel One linking and a free plan. Online payment for paid plans is not enabled yet.</p></div>
           <div className="card-premium p-5"><strong className="text-fg">Next</strong><p className="mt-2">Real-time licensed exchange data (needed for tick-level NSE/BSE/MCX quotes and option chains) once a vendor licence is in place.</p></div>
           <div className="card-premium p-5"><strong className="text-fg">After approval</strong><p className="mt-2">Live order execution, subject to the SEBI retail algo framework, exchange approval, broker empanelment and eligibility.</p></div>
         </div>

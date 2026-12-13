@@ -7,7 +7,7 @@ const DOCS: Record<string, { title: string; draft: boolean; body: { h: string; p
     { h: "Status", p: "These are summary terms while the full Terms of Service are finalised with legal counsel. By creating an account you agree to use TradingWave lawfully and for your own account." },
     { h: "Service", p: "TradingWave provides market information, strategy tools, backtesting, paper trading and read-only broker linking. It does not provide investment advice or execute live orders." },
     { h: "Data", p: "Market data is provided by the third-party sources named beside it, for information only, without warranty of accuracy or timeliness." },
-    { h: "Plans", p: "Paid plans, trials, renewals, GST and refunds work as described on the Pricing page and in Plan & billing." },
+    { h: "Plans", p: "Plans, GST and refunds work as described on the Pricing page. This site does not take online payments; paid plans are arranged in writing with our billing team." },
   ] },
   privacy: { title: "Privacy Policy", draft: true, body: [
     { h: "Status", p: "Summary while the full policy is finalised under India's Digital Personal Data Protection Act, 2023." },

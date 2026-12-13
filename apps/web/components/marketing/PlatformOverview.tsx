@@ -15,7 +15,7 @@ const flow = [
   { k: "Create", icon: Blocks, t: "Visual blocks, plain English or JSON DSL — one strategy model." },
   { k: "Backtest", icon: FlaskConical, t: "Deterministic engine with Indian charges, slippage and sessions." },
   { k: "Analyze", icon: LineChart, t: "CAGR, Sharpe, Sortino, drawdown, expectancy, trade ledger." },
-  { k: "Paper trade", icon: Wallet, t: "Virtual capital, bar-by-bar fills, positions and P&L." },
+  { k: "Paper trade", icon: Wallet, t: "Virtual capital, fills at real delayed prices, positions and P&L." },
   { k: "Connect broker", icon: PlugZap, t: "Angel One SmartAPI links read-only today; more brokers after review." },
   { k: "Deploy", icon: Rocket, t: "Exchange-tagged algos with pre-trade risk checks (planned, after approval)." },
   { k: "Monitor", icon: Gauge, t: "Immutable audit trail today; live OMS and kill switch with live execution." },
@@ -26,7 +26,7 @@ const modules = [
   { icon: Blocks, t: "Visual Strategy Builder", d: "Drag condition blocks, nest AND/OR groups, set stop-loss, target, trailing and partial booking — compiles to a versioned DSL." },
   { icon: Sparkles, t: "AI Strategy Drafting", d: "Describe an idea in plain English. WaveAI drafts rules, flags what's missing, and never places a trade on its own." },
   { icon: FlaskConical, t: "Backtesting Engine", d: "Reproducible runs with a result hash, STT/GST/stamp-duty models for intraday, delivery and F&O." },
-  { icon: Wallet, t: "Paper Trading", d: "Rehearse deployments with virtual capital before a single rupee is at risk." },
+  { icon: Wallet, t: "Paper Trading", d: "Rehearse trades with virtual capital at real delayed prices before a single rupee is at risk." },
   { icon: CandlestickChart, t: "Trading Terminal", d: "Watchlists and candlestick charts for NIFTY, SENSEX, all NIFTY 50 stocks, global indices, futures, FX and live crypto — real candles from named sources." },
   { icon: ShieldCheck, t: "Risk & Audit", d: "Hash-chained audit log, MFA, role-based access and per-strategy risk limits." },
 ];
@@ -34,7 +34,7 @@ const modules = [
 const markets = [
   { n: "NSE Equity", s: "India", india: true }, { n: "NSE F&O", s: "India", india: true }, { n: "BSE", s: "India", india: true },
   { n: "MCX Commodities", s: "India", india: true }, { n: "Currency derivatives", s: "permitted ETCD", india: true },
-  { n: "US equities", s: "coming", india: false }, { n: "EU & Asia", s: "coming", india: false }, { n: "Crypto / FX", s: "per jurisdiction", india: false },
+  { n: "US equities", s: "planned", india: false }, { n: "EU & Asia", s: "planned", india: false }, { n: "Crypto / FX", s: "per jurisdiction", india: false },
 ];
 
 
@@ -65,7 +65,7 @@ export function PlatformOverview() {
                 <Link href="/platform#flow" className="btn-ghost h-11 px-5">See the workflow</Link>
               </motion.div>
               <motion.dl {...fade} transition={{ ...fade.transition, delay: 0.2 }} className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-line/60 pt-6">
-                {[["8", "stage pipeline"], ["7", "WaveAI agents"], ["100%", "reproducible backtests"]].map(([v, l]) => (
+                {[["8", "stage workflow"], ["3", "ways to build a strategy"], ["50", "NIFTY 50 stocks charted"]].map(([v, l]) => (
                   <div key={l}><dt className="sr-only">{l}</dt><dd className="num text-2xl font-semibold">{v}</dd><div className="mt-1 text-xs text-muted">{l}</div></div>
                 ))}
               </motion.dl>
@@ -158,7 +158,7 @@ export function PlatformOverview() {
             <motion.div {...fade} className="mx-auto max-w-2xl text-center">
               <div className="label">Pricing</div>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">Start free. Upgrade when you outgrow it.</h2>
-              <p className="mt-4 text-muted">Prices in rupees before 18% GST. Pro and Elite include a 14-day free trial.</p>
+              <p className="mt-4 text-muted">Prices in rupees before 18% GST. The Free plan needs no card; paid plans are arranged with our billing team.</p>
             </motion.div>
             <div className="mt-10"><PricingPlans compact /></div>
             <div className="mt-6 text-center"><Link href="/pricing" className="btn-ghost">Full pricing and billing FAQ <ArrowRight size={14} /></Link></div>

@@ -69,7 +69,7 @@ export function BacktestLab({ strategies }: { strategies?: { id: string; name: s
           <Field label="Strategy" htmlFor="bt-s">
             <select id="bt-s" className="input" value={tpl} onChange={(e) => setTpl(e.target.value)}>
               {strategies?.length ? <optgroup label="Your strategies">{strategies.map((s) => <option key={s.id} value={`s:${s.id}`}>{s.name}</option>)}</optgroup> : null}
-              <optgroup label="Example rules (education, not recommendations)">{TEMPLATES.map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}</optgroup>
+              <optgroup label="Starter rules (education, not recommendations)">{TEMPLATES.map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}</optgroup>
             </select>
           </Field>
           {t && <p className="text-xs text-muted">{t.desc}</p>}

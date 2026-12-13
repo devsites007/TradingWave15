@@ -2,12 +2,11 @@
 import { motion } from "framer-motion";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { ApiBanner } from "@/components/ApiBanner";
+import { ServerStatus } from "@/components/ServerStatus";
 
 export function AuthShell({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: React.ReactNode; footer?: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <ApiBanner />
       <div className="grid flex-1 lg:grid-cols-[1fr_1.1fr]">
         <div className="flex flex-col px-6 py-6 md:px-12">
           <div className="flex items-center justify-between"><Logo /><ThemeToggle /></div>
@@ -15,7 +14,8 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="w-full max-w-sm">
               <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
               {subtitle && <p className="mt-2 text-sm text-muted">{subtitle}</p>}
-              <div className="mt-8">{children}</div>
+              <ServerStatus className="mt-6" />
+              <div className="mt-6">{children}</div>
               {footer && <div className="mt-6 text-sm text-muted">{footer}</div>}
             </motion.div>
           </main>

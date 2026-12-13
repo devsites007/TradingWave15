@@ -6,9 +6,9 @@ import { AlertTriangle, ArrowUpRight, CalendarClock, Check, FileText, Loader2, R
 import { api, errMsg, type BillingProfile, type BillingSummary, type Checkout, type Interval, type Invoice, type PlanChange, type PlanInfo } from "@/lib/api";
 import { useAsync } from "@/lib/useAsync";
 import { d } from "@/lib/format";
-import { FEATURE_ORDER, PLANS, intervalLabel, limitText, money, perMonth, planName, price } from "@/lib/plans";
+import { FEATURE_LABELS, FEATURE_ORDER, PLANS, intervalLabel, limitText, money, perMonth, planName, price } from "@/lib/plans";
 import { Badge, Card, Empty, ErrorBox, Field, Loading, Meter, Modal, PageHeader, Skeleton, Tabs } from "@/components/ui";
-import { CheckoutDialog } from "@/components/billing/Checkout";
+import { CheckoutDialog, paymentsLive } from "@/components/billing/Checkout";
 import { cn } from "@/lib/format";
 
 const STATUS: Record<string, { label: string; tone: "up" | "warn" | "down" | "accent" | "neutral" }> = {
@@ -68,6 +68,8 @@ function BillingPage() {
   const sub = s.subscription;
   const currentPlan = PLANS.find((p) => p.code === s.plan);
   const trialDays = daysLeft(sub?.trial_end ?? null);
+  const live = s.checkout_enabled && paymentsLive(s.provider);
+  const contactHref = (plan: string) => `mailto:billing@tradingwave.in?subject=${encodeURIComponent(`TradingWave ${plan} plan`)}`;
 
   return (
     <>
@@ -91,7 +93,8 @@ function BillingPage() {
             {sub.grace_until && <> — your plan stays active until <strong>{d(sub.grace_until)}</strong>, then moves to Free</>}.
             {s.open_invoice.last_payment_error && <span className="block text-xs text-muted">Last attempt: {s.open_invoice.last_payment_error}</span>}
           </span>
-          {s.can_manage && <button className="btn-primary" disabled={busy} onClick={() => act(async () => setCheckout((await api.billing.payInvoice(s.open_invoice!.id)).checkout), "Checkout opened.")}>Pay now</button>}
+          {s.can_manage && (live ? <button className="btn-primary" disabled={busy} onClick={() => act(async () => setCheckout((await api.billing.payInvoice(s.open_invoice!.id)).checkout), "Checkout opened.")}>Pay now</button>
+            : <a className="btn-primary" href={contactHref(planName(sub.plan_code))}>Contact billing</a>)}
         </div>
       )}
       {sub?.cancel_at_period_end && (
@@ -108,7 +111,12 @@ function BillingPage() {
           {s.can_manage && <button className="btn-ghost" disabled={busy} onClick={() => act(() => api.billing.resume(), "Scheduled change undone.")}>Undo</button>}
         </div>
       )}
-      {!s.checkout_enabled && <div className="mb-4 rounded-xl border border-line bg-raised/60 px-4 py-3 text-sm text-muted">Plan purchases are paused for maintenance. Your current plan and renewals are unaffected.</div>}
+      {!live && (
+        <div role="status" className="mb-4 rounded-xl border border-line bg-raised/60 px-4 py-3 text-sm text-muted">
+          <strong className="font-semibold text-fg">Online payment is not enabled.</strong> This server is not connected to a payment provider, so no card, UPI or netbanking payment can be taken here. The Free plan works in full.
+          To arrange a paid plan, write to <a className="text-accent hover:underline" href={contactHref("paid")}>billing@tradingwave.in</a> or call <a className="num text-accent hover:underline" href="tel:+919019088160">+91 90190 88160</a>.
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
         <Card title="Current plan" action={sub ? <Badge tone={STATUS[sub.status]?.tone ?? "neutral"}>{STATUS[sub.status]?.label ?? sub.status}</Badge> : <Badge>Free</Badge>}>
@@ -128,7 +136,7 @@ function BillingPage() {
               {sub.credit_minor > 0 && <><dt className="text-muted">Account credit</dt><dd className="num">{money(sub.credit_minor, sub.currency)}</dd></>}
             </>) : (<>
               <dt className="text-muted">Price</dt><dd>Free, no card needed</dd>
-              <dt className="text-muted">Upgrade</dt><dd className="text-muted">Pro and Elite include a 14-day free trial.</dd>
+              <dt className="text-muted">Upgrade</dt><dd className="text-muted">{live ? "Pro and Elite include a 14-day free trial." : "Paid plans are arranged with our billing team."}</dd>
             </>)}
           </dl>
           {sub && s.can_manage && !sub.cancel_at_period_end && sub.status !== "past_due" && (
@@ -140,7 +148,7 @@ function BillingPage() {
           <div className="space-y-4">
             {FEATURE_ORDER.map((f) => {
               const u = s.usage.find((x) => x.feature === f);
-              return u ? <Meter key={f} label={u.label} used={u.used} limit={u.limit}
+              return u ? <Meter key={f} label={FEATURE_LABELS[f]} used={u.used} limit={u.limit}
                 hint={u.over_limit ? "Above your plan's limit: existing items keep working, new ones are blocked." : undefined} /> : null;
             })}
           </div>
@@ -174,10 +182,12 @@ function BillingPage() {
                 </div>
                 <div className="text-[11px] text-subtle">{p.code === "free" ? "Always free" : interval === "year" ? `${money(amount, currency)} billed yearly + GST` : "Billed monthly + GST"}</div>
                 <ul className="mt-4 flex-1 space-y-1.5 text-xs text-muted">
-                  {FEATURE_ORDER.map((f) => <li key={f} className="flex justify-between gap-2"><span>{s.usage.find((u) => u.feature === f)?.label ?? f}</span><span className="num text-fg">{limitText(p.limits[f])}</span></li>)}
+                  {FEATURE_ORDER.map((f) => <li key={f} className="flex justify-between gap-2"><span>{FEATURE_LABELS[f]}</span><span className="num text-fg">{limitText(p.limits[f])}</span></li>)}
                 </ul>
                 {p.contact_sales ? (
                   <a href="mailto:sales@tradingwave.in?subject=TradingWave%20Institutional" className="btn-ghost mt-5">{cta}</a>
+                ) : !live && p.code !== "free" && !isCurrent ? (
+                  <a href={contactHref(p.name)} className="btn-ghost mt-5">Contact billing</a>
                 ) : (
                   <button className={cn("mt-5", isCurrent || !upgrade ? "btn-ghost" : "btn-primary")} disabled={!s.can_manage || !s.checkout_enabled || isCurrent || (p.code === "free" && !sub)}
                     onClick={() => p.code === "free" ? setConfirmCancel(true) : setTarget(p)}>
@@ -208,7 +218,7 @@ function BillingPage() {
                     <td className="num text-right">{money(i.total_minor, i.currency)}</td>
                     <td><Badge tone={INV_STATUS[i.status].tone}>{INV_STATUS[i.status].label}</Badge></td>
                     <td className="text-right">
-                      {i.status === "open" && s.can_manage
+                      {i.status === "open" && s.can_manage && live
                         ? <button className="btn-primary h-7 px-2 text-xs" onClick={() => act(async () => setCheckout((await api.billing.payInvoice(i.id)).checkout), "Checkout opened.")}>Pay</button>
                         : <Link className="btn-ghost h-7 px-2 text-xs" href={`/app/billing/invoice?id=${i.id}`}>View</Link>}
                     </td>
@@ -334,7 +344,7 @@ function ProfileCard({ canManage, onSaved }: { canManage: boolean; onSaved: () =
           <Field label="Legal name (on invoice)" htmlFor="bp-name"><input id="bp-name" className="input" required minLength={2} value={form.legal_name ?? ""} onChange={set("legal_name")} disabled={!canManage} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Billing email" htmlFor="bp-email"><input id="bp-email" type="email" className="input" required value={form.email ?? ""} onChange={set("email")} disabled={!canManage} /></Field>
-            <Field label="Mobile" htmlFor="bp-phone" hint="For UPI AutoPay"><input id="bp-phone" className="input" placeholder="+91 98450 12345" value={form.phone ?? ""} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/[\s-]/g, "") || null }))} disabled={!canManage} /></Field>
+            <Field label="Mobile" htmlFor="bp-phone" hint="With country code"><input id="bp-phone" className="input" value={form.phone ?? ""} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/[\s-]/g, "") || null }))} disabled={!canManage} /></Field>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Country" htmlFor="bp-country">
@@ -352,7 +362,7 @@ function ProfileCard({ canManage, onSaved }: { canManage: boolean; onSaved: () =
               </Field>
             )}
           </div>
-          {india && <Field label="GSTIN (optional, for input tax credit)" htmlFor="bp-gstin" hint={form.gstin && stateName ? `Place of supply: ${stateName}` : "15 characters, e.g. 29ABCDE1234F1Z5"}>
+          {india && <Field label="GSTIN (optional, for input tax credit)" htmlFor="bp-gstin" hint={form.gstin && stateName ? `Place of supply: ${stateName}` : "15 characters, as on your GST registration"}>
             <input id="bp-gstin" className="input num uppercase" maxLength={15} value={form.gstin ?? ""} onChange={(e) => setForm((f) => ({ ...f, gstin: e.target.value.toUpperCase() || null }))} disabled={!canManage} /></Field>}
           <Field label="Billing address" htmlFor="bp-address"><input id="bp-address" className="input" value={form.address ?? ""} onChange={set("address")} disabled={!canManage} /></Field>
           {err && <ErrorBox message={err} />}

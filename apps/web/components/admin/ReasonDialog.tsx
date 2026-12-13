@@ -23,7 +23,7 @@ export function ReasonDialog({ open, title, description, confirmLabel, danger, o
         {children}
         <Field label="Reason (recorded in the audit log)" htmlFor="admin-reason">
           <textarea id="admin-reason" className="input min-h-[80px]" required minLength={5} maxLength={300} value={reason}
-            onChange={(e) => setReason(e.target.value)} placeholder="e.g. Ticket TW-4821: customer verified identity on call" />
+            onChange={(e) => setReason(e.target.value)} placeholder="Why — recorded in the audit log" />
         </Field>
         {err && <ErrorBox message={err} />}
         <div className="flex justify-end gap-2">

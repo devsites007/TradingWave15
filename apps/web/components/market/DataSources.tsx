@@ -61,7 +61,7 @@ export function DataSourcesStatus() {
       t("crypto:coinbase-rest", "Coinbase Exchange REST", "https://api.exchange.coinbase.com/products/BTC-USD/ticker"),
       t("fx:frankfurter", "Frankfurter (ECB)", "https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR"),
       t("fx:er-api", "open.er-api.com", "https://open.er-api.com/v6/latest/USD"),
-      t("api:render", "TradingWave API (Render, optional)", `${API_URL}/health`, { mode: "no-cors" }),
+      t("api:render", "TradingWave platform API (accounts, strategies, billing)", `${API_URL}/health`, { mode: "no-cors" }),
       probeLlm(),
     ]);
     setProbing(false);

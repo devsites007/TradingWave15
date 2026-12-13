@@ -96,7 +96,7 @@ export function FreeWaveAI({ renderChat, note }: { renderChat?: (message: string
         <div className="panel p-4">
           <div className="mb-2 flex items-center gap-1.5 font-semibold"><Cpu size={13} className="text-accent" /> Model chain (automatic failover)</div>
           <ol className="space-y-1.5 text-muted">{LLM_CHAIN.map((p, i) => (
-            <li key={p.id} className="flex gap-2"><span className="num text-subtle">{i + 1}.</span><span>{p.label}{p.id === "render" && !renderChat ? " — sign in & API awake" : ""}{p.id === "pollinations" && pc > 0 ? ` — cooling down ${pc}s` : ""}</span></li>
+            <li key={p.id} className="flex gap-2"><span className="num text-subtle">{i + 1}.</span><span>{p.label}{p.id === "pollinations" && pc > 0 ? ` — cooling down ${pc}s` : ""}</span></li>
           ))}</ol>
           {note && <p className="mt-2 text-[11px] text-subtle">{note}</p>}
         </div>

@@ -2,29 +2,29 @@ import type { Metadata } from "next";
 import { PageHero, PageShell, Block } from "@/components/site/PageShell";
 import { API_URL } from "@/lib/api";
 
-export const metadata: Metadata = { title: "Developer Documentation", description: "TradingWave API: public market-data endpoints, WebSocket stream protocol and the authenticated platform API (OpenAPI).", alternates: { canonical: "/developers/" } };
+export const metadata: Metadata = { title: "Developer Documentation", description: "TradingWave's public market-data files (snapshot, candles, news, calendar, pipeline status) and the authenticated platform API (OpenAPI).", alternates: { canonical: "/developers/" } };
 
-const ENDPOINTS = [
-  ["GET", "/market/snapshot?ids=BTCUSD,EURUSD | preset=ticker|overview", "Quotes with status, source, as_of and market session"],
-  ["GET", "/market/bars?id=BTCUSD&tf=15m&limit=300&indicators=ema:20,rsi:14", "OHLCV bars (1m, 3m, 5m, 15m, 30m, 1h, 1d, 1w) with server-computed indicators"],
-  ["GET", "/market/movers?market=nse|bse|crypto&kind=gainers|losers|active|volume|volatile", "Scanner over a documented universe"],
-  ["GET", "/market/sessions", "Exchange states, hours, holidays and next open/close"],
-  ["GET", "/market/catalog", "Instruments and which have a configured feed"],
-  ["GET", "/news?tags=economy,global", "Attributed headlines (title, link, publisher, time)"],
-  ["GET", "/calendar?countries=IN,US&importance=high", "Economic events with previous / forecast / actual"],
-  ["WS", "/market/stream", "Send {\"op\":\"subscribe\",\"ids\":[...]}; receive snapshot and quotes messages"],
+const RAW = "https://raw.githubusercontent.com/devsites007/TradingWave15/data/v1";
+const CDN = "https://cdn.jsdelivr.net/gh/devsites007/TradingWave15@data/v1";
+const FILES = [
+  ["snapshot.json", "Latest quote for every instrument with source, fetched_at, market session and status (live, delayed, market_closed, stale)"],
+  ["catalog.json", "Instruments, their exchange, currency and ordered source chain"],
+  ["bars/NIFTY50_1d.json", "OHLCV candles for one instrument and timeframe — name pattern bars/<ID>_<tf>.json, with provider and source_url"],
+  ["news.json", "Attributed headlines (title, link, publisher, time) from publisher RSS feeds"],
+  ["calendar.json", "Economic events with previous, forecast and actual values and the source they came from"],
+  ["status.json", "The last pipeline run: per-provider successes, failures and timing"],
 ];
 
 export default function Page() {
   return (
     <PageShell>
-      <PageHero eyebrow="Developers" title="Developer documentation." sub="Public market-data endpoints need no authentication; the platform API (strategies, backtests, paper trading, brokers, WaveAI, billing) uses bearer tokens. Full reference: OpenAPI." >
-        <a href={`${API_URL}/docs`} className="btn-primary h-11 px-5" target="_blank" rel="noopener noreferrer">Open the API reference</a>
+      <PageHero eyebrow="Developers" title="Developer documentation." sub="Market data is published as plain JSON files by a scheduled GitHub Actions pipeline — no key, no sign-up. The platform API (strategies, broker linking, billing) uses bearer tokens and is described by its OpenAPI reference." >
+        <a href={`${API_URL}/docs`} className="btn-primary h-11 px-5" target="_blank" rel="noopener noreferrer">Open the platform API reference</a>
       </PageHero>
-      <Block title="Market data (public)" sub="The static site reads the same data from the repository's data branch (v1/snapshot.json, v1/bars/*, v1/news.json, v1/calendar.json, v1/status.json). Every value carries provider, fetched_at, market time and status: live, delayed, market_closed, stale or offline.">
+      <Block title="Market data files (public)" sub={`Read them from GitHub (${RAW}/…) or the jsDelivr mirror (${CDN}/…). Every value carries its provider, fetch time, market time and status.`}>
         <div className="card-premium overflow-x-auto p-2">
-          <table className="table-tw"><thead><tr><th>Method</th><th>Path</th><th>Returns</th></tr></thead>
-            <tbody>{ENDPOINTS.map(([m, p, d]) => <tr key={p}><td className="num text-xs text-accent">{m}</td><td className="num whitespace-normal text-xs">{p}</td><td className="whitespace-normal text-muted">{d}</td></tr>)}</tbody></table>
+          <table className="table-tw"><thead><tr><th>File</th><th>Contents</th></tr></thead>
+            <tbody>{FILES.map(([f, d]) => <tr key={f}><td className="num whitespace-normal text-xs"><a className="text-accent hover:underline" href={`${RAW}/${f}`} target="_blank" rel="noopener noreferrer">{f}</a></td><td className="whitespace-normal text-muted">{d}</td></tr>)}</tbody></table>
         </div>
       </Block>
     </PageShell>

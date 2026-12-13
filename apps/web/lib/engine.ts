@@ -217,7 +217,7 @@ export async function runBacktest(dsl: StrategyDSL, bars: OHLCV[], cfg: EngineCo
   return { metrics, equity, drawdown: dd, trades, fills, notes, hash };
 }
 
-/* ---------------------------------------------------------------- templates (education examples, not recommendations) */
+/* ---------------------------------------------------------------- templates (education starters, not recommendations) */
 export interface Template { key: string; name: string; desc: string; make: (p: Record<string, number>) => StrategyDSL; params: { k: string; label: string; v: number; min: number; max: number; step?: number }[] }
 const base = (name: string, tf: string): Omit<StrategyDSL, "entry" | "exit"> => ({
   schema_version: "1.0", name, timeframe: tf, instruments: [], risk: { stop_loss_pct: null, target_pct: null, trailing_sl_pct: null, partial_booking: [] },

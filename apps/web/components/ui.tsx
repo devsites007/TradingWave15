@@ -105,10 +105,6 @@ export function Tabs<T extends string>({ value, onChange, items, label }: { valu
   );
 }
 
-export function SyntheticBadge() {
-  return <Badge tone="warn">Synthetic data</Badge>;
-}
-
 export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

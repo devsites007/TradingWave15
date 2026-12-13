@@ -11,7 +11,7 @@ const FAQ = [
   ["Does TradingWave give tips or recommendations?", "No. We provide data, tools and education. WaveAI refuses requests for buy/sell advice or promised returns."],
   ["Are backtest results a guarantee?", "No. Backtests and paper trading are simulations. They help you test rules, including costs, but past or simulated performance does not guarantee future results."],
   ["Is my account secure?", "Accounts support TOTP two-factor authentication; broker credentials are encrypted; sensitive actions are recorded in a hash-chained audit log."],
-  ["What does it cost?", "There is a free plan; Pro and Elite add capacity and include a 14-day trial. See Pricing for current plans and GST details."],
+  ["What does it cost?", "There is a free plan with no card and no time limit. Pro, Elite and Institutional add capacity; online payment is not enabled yet, so paid plans are arranged with our billing team. See Pricing for limits and GST details."],
 ];
 
 export default function Page() {

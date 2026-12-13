@@ -506,9 +506,6 @@ export const api = {
     payInvoice: (id: string) => request<{ checkout: Checkout }>(`/billing/invoices/${encodeURIComponent(id)}/pay`, { method: "POST" }),
     confirm: (b: { invoice_id: string; razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) =>
       request<{ status: "paid" | "processing"; invoice?: Invoice; subscription?: Subscription; message?: string }>("/billing/payments/confirm", { method: "POST", json: b }),
-    mockCheckout: (b: { order_id: string; method: "upi" | "card" | "netbanking"; outcome: "captured" | "failed" }) =>
-      request<{ razorpay_order_id?: string; razorpay_payment_id?: string; razorpay_signature?: string; error?: { description: string; metadata: { order_id: string; payment_id: string } } }>(
-        "/billing/mock/checkout", { method: "POST", json: b }),
   },
 
   admin: {
@@ -546,7 +543,7 @@ export const api = {
 };
 
 export function errMsg(e: unknown): string {
-  if (e instanceof ApiUnreachableError) return "API unreachable — start the backend or check NEXT_PUBLIC_API_URL.";
+  if (e instanceof ApiUnreachableError) return "Can't reach the TradingWave server right now. It may be starting up, which can take up to a minute — please try again shortly.";
   if (e instanceof Error) return e.message;
   return "Something went wrong";
 }

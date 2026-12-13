@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import type { Currency, Interval } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { FEATURE_LABELS, FEATURE_ORDER, PLANS, limitText, money, perMonth, price, withGst } from "@/lib/plans";
+import { BILLING_MAILTO, FEATURE_LABELS, FEATURE_ORDER, ONLINE_CHECKOUT, PLANS, limitText, money, perMonth, price, withGst } from "@/lib/plans";
 import { cn } from "@/lib/format";
 import { Tabs } from "@/components/ui";
 
@@ -27,10 +27,8 @@ export function PricingPlans({ compact = false }: { compact?: boolean }) {
         {PLANS.map((p) => {
           const amount = price(p, interval, currency);
           const monthly = interval === "year" ? perMonth(amount) : amount;
-          const hot = p.code === "pro";
           return (
-            <div key={p.code} className={cn("relative flex flex-col rounded-2xl border bg-surface p-6", hot ? "border-accent/60 shadow-glow" : "border-line")}>
-              {hot && <span className="absolute -top-2.5 left-6 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-bg">Most popular</span>}
+            <div key={p.code} className={"relative flex flex-col rounded-2xl border border-line bg-surface p-6"}>
               <div className="text-sm font-semibold">{p.name}</div>
               <p className="mt-1 min-h-[40px] text-sm text-muted">{p.tagline}</p>
               <div className="mt-4 flex items-baseline gap-1.5">
@@ -58,8 +56,10 @@ export function PricingPlans({ compact = false }: { compact?: boolean }) {
               {compact && <div className="flex-1" />}
               {p.contact_sales ? (
                 <a href="mailto:sales@tradingwave.in?subject=TradingWave%20Institutional" className="btn-ghost mt-6">Talk to sales</a>
+              ) : p.code !== "free" && !ONLINE_CHECKOUT ? (
+                <a href={BILLING_MAILTO(p.name)} className="btn-ghost mt-6">Contact billing for {p.name}</a>
               ) : (
-                <Link href={href(p.code)} className={cn(hot ? "btn-primary" : "btn-ghost", "mt-6")}>
+                <Link href={href(p.code)} className={cn(p.code === "free" ? "btn-primary" : "btn-ghost", "mt-6")}>
                   {p.code === "free" ? "Start free" : p.trial_days ? `Try ${p.name} free for ${p.trial_days} days` : `Choose ${p.name}`}
                 </Link>
               )}

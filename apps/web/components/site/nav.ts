@@ -39,7 +39,7 @@ export const PRIMARY_NAV: { href: string; label: string; menu?: "markets" | "pla
 ];
 
 export const FOOTER: { title: string; links: [string, string][] }[] = [
-  { title: "Company", links: [["About TradingWave", "/about"], ["Contact", "/contact"], ["Careers", "/careers"], ["Blog", "/blog"]] },
+  { title: "Company", links: [["About TradingWave", "/about"], ["Contact", "/contact"], ["Careers", "/careers"]] },
   { title: "Markets", links: [["Indian Markets", "/stocks"], ["Global Markets", "/global-markets"], ["Forex", "/forex"], ["Crypto", "/crypto"], ["Commodities", "/commodities"]] },
   { title: "Platform", links: [["Backtest lab (free)", "/app/backtest"], ["Paper trading (free)", "/app/paper"], ["WaveAI (free)", "/app/waveai"], ["Strategy Builder", "/platform/strategy-builder"], ["Broker Integrations", "/platform/brokers"], ["Pricing", "/pricing"]] },
   { title: "Resources", links: [["Learning Academy", "/learn"], ["Market News", "/news"], ["Economic Calendar", "/calendar"], ["Data Sources & Status", "/data-sources"], ["Developer Documentation", "/developers"], ["FAQs", "/faq"]] },

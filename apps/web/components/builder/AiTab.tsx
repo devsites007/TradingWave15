@@ -5,7 +5,7 @@ import { api, errMsg, type AiDraft, type StrategyDSL } from "@/lib/api";
 import { ErrorBox } from "@/components/ui";
 import { EngineBadge } from "@/components/ProviderChain";
 
-const examples = [
+const starters = [
   "Buy RELIANCE on 15m when EMA 9 crosses above EMA 21, exit on cross below, 1% stop loss, 2% target",
   "Short NIFTY futures on 5m when RSI 14 goes above 70, stop loss 0.5%, square off at 15:15",
   "Buy INFY daily when close is above SMA 200 and RSI 14 below 40, trailing stop 2%",
@@ -32,7 +32,7 @@ export function AiTab({ onApply }: { onApply: (dsl: StrategyDSL) => void }) {
         <textarea id="ai-prompt" rows={6} className="input mt-4 resize-y leading-relaxed" placeholder="e.g. Buy TCS on 15 minute candles when…"
           value={prompt} onChange={(e) => setPrompt(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) run(); }} />
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {examples.map((x) => <button key={x} className="chip max-w-full truncate text-left hover:border-accent/50 hover:text-fg" onClick={() => setPrompt(x)} title={x}>{x.slice(0, 48)}…</button>)}
+          {starters.map((x) => <button key={x} className="chip max-w-full truncate text-left hover:border-accent/50 hover:text-fg" onClick={() => setPrompt(x)} title={x}>{x.slice(0, 48)}…</button>)}
         </div>
         <div className="mt-4 flex items-center gap-3">
           <button className="btn-primary" onClick={run} disabled={busy || !prompt.trim()}><Wand2 size={15} />{busy ? "Drafting…" : "Draft strategy"}</button>

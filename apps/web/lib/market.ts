@@ -8,7 +8,6 @@
    - the TradingWave API on Render is only an optional extra source, used when the static sources fail.
    Quotes live in a tiny external store keyed by instrument id, so a tick re-renders only the rows that show it. */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { API_URL } from "./api";
 import { dataGet, fileId, noteHealth } from "./data-source";
 import { allSessions, sessionStatus, type SessionRow as SessRow } from "./sessions";
 import { computeSpecs } from "./indicators";
@@ -102,23 +101,6 @@ function toQuote(r: RawQuote): QuoteItem {
   };
 }
 
-/* ------------------------------------------------------------------ optional extra source: TradingWave API (Render) */
-async function apiGet<T>(path: string, timeoutMs = 20000): Promise<T> {
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), timeoutMs);
-  const t0 = performance.now();
-  try {
-    const r = await fetch(`${API_URL}${path}`, { signal: ctl.signal, headers: { Accept: "application/json" } });
-    if (!r.ok) throw new MarketApiError(`HTTP ${r.status}`);
-    const d = (await r.json()) as T;
-    noteHealth("api:render", "TradingWave API (Render, optional)", true, Math.round(performance.now() - t0));
-    return d;
-  } catch (e) {
-    noteHealth("api:render", "TradingWave API (Render, optional)", false, null, e instanceof Error ? e.message : String(e));
-    throw e instanceof MarketApiError ? e : new MarketApiError("unreachable");
-  } finally { clearTimeout(t); }
-}
-
 /* ------------------------------------------------------------------ FX fallback (browser, keyless) */
 const FX_IDS: Record<string, [string, string]> = { USDINR: ["USD", "INR"], EURUSD: ["EUR", "USD"], GBPUSD: ["GBP", "USD"], USDJPY: ["USD", "JPY"], AUDUSD: ["AUD", "USD"], USDCHF: ["USD", "CHF"], USDCAD: ["USD", "CAD"], EURINR: ["EUR", "INR"], GBPINR: ["GBP", "INR"] };
 async function fxFallback(): Promise<QuoteItem[]> {
@@ -167,7 +149,6 @@ async function quotesFor(ids: string[]): Promise<QuoteItem[]> {
   } catch {
     const out: QuoteItem[] = [];
     if (ids.some((i) => FX_IDS[i])) out.push(...(await fxFallback()).filter((q) => ids.includes(q.id)));
-    try { const r = await apiGet<{ items: QuoteItem[] }>(`/market/snapshot?ids=${encodeURIComponent(ids.filter((i) => !FX_IDS[i]).join(","))}`); out.push(...r.items.filter((q) => q.price !== null)); } catch { /* optional */ }
     return out;
   }
 }
@@ -285,11 +266,12 @@ export async function mget<T>(path: string, _timeoutMs = 45000): Promise<T> {
     else if (p === "/news") r = await news(q);
     else if (p === "/calendar") r = await calendar(q);
     else if (p === "/status") r = await dataGet("status.json", 30000);
-    else return await apiGet<T>(path);
+    else throw new MarketApiError(`unknown market path ${p}`);
     return r as T;
   } catch (e) {
-    if (p === "/market/sessions") throw e;
-    try { return await apiGet<T>(path); } catch { throw e instanceof Error ? new MarketApiError(e.message) : new MarketApiError("unavailable"); }
+    // No fallback to the API's market endpoints: they serve generated bars, never shown on the site.
+    if (p === "/market/sessions" || e instanceof MarketApiError) throw e;
+    throw e instanceof Error ? new MarketApiError(e.message) : new MarketApiError("unavailable");
   }
 }
 

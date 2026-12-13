@@ -1,10 +1,9 @@
 "use client";
 /* WaveAI keyless chain for the static site. Works with no API keys and with the TradingWave API asleep.
    Priority (automatic failover on rate-limit, quota, timeout or error):
-     1. TradingWave API gateway on Render (Gemini -> Groq -> OpenRouter -> Cerebras -> Mistral -> GitHub Models), when awake and signed in
-     2. Pollinations text API (keyless, CORS-enabled, ~1 reply / 45 s per visitor IP)
-     3. LLM7 (keyless free tier, CORS-enabled, per-IP token allowance)
-     4. Built-in educational answers (no network) — always available
+     1. Pollinations text API (keyless, CORS-enabled, ~1 reply / 45 s per visitor IP)
+     2. LLM7 (keyless free tier, CORS-enabled, per-IP token allowance)
+     3. Built-in educational answers (no network) — always available
    Guardrails run before and after every model: education only, no buy/sell/hold calls, no price targets or predictions,
    no return promises, no live orders; every reply carries the SEBI-style disclaimer and names the provider that answered. */
 import { noteHealth } from "./data-source";
@@ -12,12 +11,11 @@ import { noteHealth } from "./data-source";
 export const DISCLAIMER = "Educational information only — not investment advice or a recommendation to buy, sell or hold any security. TradingWave is not a SEBI-registered investment adviser or research analyst. Markets carry risk; past or simulated performance does not guarantee future results.";
 
 export const LLM_CHAIN = [
-  { id: "render", label: "TradingWave API gateway (Gemini → Groq → OpenRouter → Cerebras → Mistral → GitHub Models)", keyless: false },
   { id: "pollinations", label: "Pollinations (keyless)", keyless: true },
   { id: "llm7", label: "LLM7 (keyless free tier)", keyless: true },
   { id: "local", label: "Built-in educational answers (offline)", keyless: true },
 ] as const;
-export type ProviderId = (typeof LLM_CHAIN)[number]["id"];
+export type ProviderId = (typeof LLM_CHAIN)[number]["id"] | "render";
 
 const SYSTEM = `You are WaveAI, the educational assistant of TradingWave, an India-first market-intelligence and algorithmic-trading education platform.
 Rules you must always follow:
